@@ -1,0 +1,629 @@
+
+/* ==========================================
+   HER SPACE - OPPORTUNITIES PAGE
+========================================== */
+
+.opportunities-page {
+  --opp-plum: #533b4a;
+  --opp-rose: #ad647f;
+  --opp-pink: #f8e9ed;
+  --opp-border: #eee1e6;
+  --opp-muted: #897982;
+  --opp-white: #ffffff;
+
+  width: 100%;
+  padding-bottom: 65px;
+  color: var(--opp-plum);
+  box-sizing: border-box;
+}
+
+.opportunities-page *,
+.opportunities-page *::before,
+.opportunities-page *::after {
+  box-sizing: border-box;
+}
+
+/* ==========================================
+   HERO
+========================================== */
+
+.opp-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  min-height: 340px;
+  padding: 55px 7%;
+  margin-bottom: 40px;
+  border-radius: 24px;
+
+  background:
+    radial-gradient(circle at 12% 15%, rgba(255,255,255,.85), transparent 32%),
+    radial-gradient(circle at 90% 90%, rgba(238,190,205,.35), transparent 35%),
+    linear-gradient(120deg, #fff5f5, #f8e9ee 55%, #f5e8f1);
+}
+
+.opp-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 650px;
+}
+
+.opp-eyebrow,
+.opp-section-eyebrow {
+  display: inline-block;
+  color: #fbe0eb;
+  color: var(--opp-rose);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.opp-hero h1 {
+  max-width: 590px;
+  margin: 16px 0;
+  font-family: Georgia, serif;
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -1px;
+  color: var(--opp-plum);
+}
+
+.opp-hero h1 span {
+  color: var(--opp-rose);
+}
+
+.opp-hero-content > p {
+  max-width: 520px;
+  margin: 0;
+  color: #806e78;
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+/* Hero statistics */
+
+.opp-hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 38px;
+  margin-top: 30px;
+}
+
+.opp-hero-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.opp-hero-stats strong {
+  color: #80536b;
+  font-family: Georgia, serif;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.opp-hero-stats span {
+  color: #927e89;
+  font-size: 11px;
+}
+
+/* Decorative shapes */
+
+.opp-hero-decoration {
+  position: absolute;
+  right: 8%;
+  top: 12%;
+  width: 235px;
+  height: 235px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(135,83,112,.18);
+  border-radius: 50%;
+  color: rgba(135,83,112,.3);
+}
+
+.opp-hero-decoration span {
+  position: absolute;
+}
+
+.opp-hero-decoration span:nth-child(1) {
+  top: 20px;
+  right: 28px;
+  font-size: 45px;
+}
+
+.opp-hero-decoration span:nth-child(2) {
+  font-size: 115px;
+}
+
+.opp-hero-decoration span:nth-child(3) {
+  bottom: 15px;
+  right: 30px;
+  font-size: 40px;
+}
+
+/* ==========================================
+   MAIN CONTENT
+========================================== */
+
+.opp-content {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+/* ==========================================
+   SAFETY NOTICE
+========================================== */
+
+.opp-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 19px 21px;
+  margin-bottom: 40px;
+  background: #fff5f5;
+  border: 1px solid #f0dfe4;
+  border-radius: 13px;
+}
+
+.opp-notice-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  background: #f4e1e7;
+  color: var(--opp-rose);
+  font-size: 21px;
+}
+
+.opp-notice strong {
+  display: block;
+  margin: 2px 0 6px;
+  color: var(--opp-plum);
+  font-size: 13px;
+}
+
+.opp-notice p {
+  margin: 0;
+  color: var(--opp-muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* ==========================================
+   SECTION HEADING
+========================================== */
+
+.opp-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 22px;
+}
+
+.opp-section-heading h2 {
+  margin: 9px 0 6px;
+  color: var(--opp-plum);
+  font-family: Georgia, serif;
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.opp-section-heading p {
+  margin: 0;
+  color: var(--opp-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* ==========================================
+   FILTER BUTTONS
+========================================== */
+
+.opp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 30px;
+}
+
+.opp-filters button {
+  padding: 10px 17px;
+  border: 1px solid var(--opp-border);
+  border-radius: 30px;
+  background: #fff;
+  color: #796873;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.opp-filters button:hover {
+  border-color: #c98ca2;
+  background: #fff5f6;
+  color: #80536b;
+}
+
+.opp-filters button.active {
+  background: #80536b;
+  border-color: #80536b;
+  color: #fff;
+}
+
+/* ==========================================
+   RESULTS HEADING
+========================================== */
+
+.opp-results-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.opp-results-heading h3 {
+  margin: 0;
+  color: var(--opp-plum);
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.opp-results-heading > span {
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: var(--opp-pink);
+  color: var(--opp-rose);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+/* ==========================================
+   OPPORTUNITY LIST
+========================================== */
+
+.opp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+/* ==========================================
+   OPPORTUNITY CARD
+========================================== */
+
+.opp-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 205px;
+  gap: 25px;
+  align-items: center;
+  padding: 25px;
+  background: var(--opp-white);
+  border: 1px solid var(--opp-border);
+  border-radius: 16px;
+  box-shadow: 0 5px 20px rgba(83,59,74,.045);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.opp-card:hover {
+  transform: translateY(-2px);
+  border-color: #e6c7d1;
+  box-shadow: 0 10px 27px rgba(83,59,74,.085);
+}
+
+/* Tags */
+
+.opp-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 13px;
+}
+
+.opp-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border-radius: 20px;
+  background: #fff0f3;
+  color: #98536e;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.opp-tag.soon {
+  background: #fff1d6;
+  color: #8a5a00;
+}
+
+/* Card text */
+
+.opp-card h2 {
+  margin: 0 0 6px;
+  color: var(--opp-plum);
+  font-family: Georgia, serif;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.opp-org {
+  margin: 0 0 13px;
+  color: var(--opp-rose);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.opp-description {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--opp-muted);
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+/* Cost */
+
+.opp-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 16px;
+  padding-top: 13px;
+  border-top: 1px solid #f3eaed;
+  font-size: 12px;
+}
+
+.opp-cost span {
+  color: var(--opp-muted);
+}
+
+.opp-cost strong {
+  color: #80536b;
+  font-weight: 750;
+}
+
+/* ==========================================
+   DEADLINE AND APPLY AREA
+========================================== */
+
+.opp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  padding-left: 21px;
+  border-left: 1px solid var(--opp-border);
+}
+
+.opp-deadline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.opp-deadline span {
+  color: #a18d98;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.opp-deadline strong {
+  color: #80536b;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Apply button */
+
+.opp-apply {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #80536b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  transition: .2s ease;
+}
+
+.opp-apply:hover {
+  background: #684255;
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.opp-apply span {
+  font-size: 15px;
+}
+
+/* ==========================================
+   LOADING, ERROR AND EMPTY STATES
+========================================== */
+
+.opp-state {
+  padding: 42px 20px;
+  border: 1px dashed #e7d3dc;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--opp-muted);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.opp-empty > span,
+.opp-error > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 13px;
+  border-radius: 50%;
+  background: var(--opp-pink);
+  color: var(--opp-rose);
+  font-size: 25px;
+}
+
+.opp-empty h3,
+.opp-error h3 {
+  margin: 0 0 8px;
+  color: var(--opp-plum);
+  font-family: Georgia, serif;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.opp-empty p,
+.opp-error p {
+  max-width: 440px;
+  margin: 0 auto 16px;
+  color: var(--opp-muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.opp-empty button,
+.opp-error button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #80536b;
+  color: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.opp-empty button:hover,
+.opp-error button:hover {
+  background: #684255;
+}
+
+.opp-error > span {
+  background: #fff0ee;
+  color: #b65e55;
+}
+
+.opp-error button {
+  background: #80536b;
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+.opportunities-page button:focus-visible,
+.opportunities-page a:focus-visible {
+  outline: 3px solid #c98ca2;
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 750px) {
+  .opp-hero {
+    min-height: auto;
+    padding: 42px 28px;
+  }
+
+  .opp-hero-decoration {
+    right: -100px;
+    opacity: .45;
+  }
+
+  .opp-content {
+    width: 94%;
+  }
+
+  .opp-card {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 21px;
+  }
+
+  .opp-side {
+    padding: 17px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--opp-border);
+  }
+
+  .opp-apply {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .opp-hero {
+    padding: 37px 21px;
+    border-radius: 17px;
+  }
+
+  .opp-hero h1 {
+    font-size: 32px;
+  }
+
+  .opp-hero-content > p {
+    font-size: 12px;
+  }
+
+  .opp-hero-stats {
+    gap: 23px;
+  }
+
+  .opp-hero-stats strong {
+    font-size: 20px;
+  }
+
+  .opp-notice {
+    padding: 15px;
+  }
+
+  .opp-section-heading h2 {
+    font-size: 24px;
+  }
+
+  .opp-filters {
+    gap: 7px;
+  }
+
+  .opp-filters button {
+    padding: 9px 12px;
+    font-size: 11px;
+  }
+
+  .opp-card {
+    padding: 18px;
+  }
+
+  .opp-card h2 {
+    font-size: 19px;
+  }
+
+  .opp-results-heading h3 {
+    font-size: 15px;
+  }
+}

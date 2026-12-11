@@ -1,0 +1,1197 @@
+
+/* ==========================================
+   HER SPACE - EVENTS PAGE
+   Responsive: desktop, tablet and mobile
+========================================== */
+
+.events-page {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  padding-bottom: 55px;
+  overflow-x: clip;
+}
+
+/* ==========================================
+   HERO
+========================================== */
+
+.events-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 75px 24px 68px;
+  background:
+    radial-gradient(circle at 10% 15%, rgba(255,255,255,.8), transparent 30%),
+    radial-gradient(circle at 90% 85%, rgba(238,190,205,.3), transparent 32%),
+    linear-gradient(125deg, #fff5f5, #f9e9ee 55%, #f5e8f1);
+  border-radius: 0 0 30px 30px;
+}
+
+.events-hero::after {
+  content: "♡";
+  position: absolute;
+  right: 8%;
+  top: 5px;
+  color: rgba(135, 83, 112, .08);
+  font-size: clamp(130px, 20vw, 260px);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.events-hero-inner {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 850px);
+  margin: auto;
+  text-align: center;
+}
+
+.events-eyebrow {
+  display: inline-block;
+  color: #a65e78;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .17em;
+  text-transform: uppercase;
+}
+
+.events-hero h1 {
+  max-width: 760px;
+  margin: 17px auto;
+  color: #533b4a;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(2.2rem, 5vw, 3.7rem);
+  line-height: 1.12;
+}
+
+.events-hero h1 span {
+  color: #ad647f;
+}
+
+.events-hero-inner > p {
+  max-width: 590px;
+  margin: 0 auto;
+  color: #776875;
+  font-size: 1rem;
+  line-height: 1.85;
+}
+
+.events-hero-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 25px;
+  padding: 11px 17px;
+  background: rgba(255,255,255,.65);
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 30px;
+  color: #765368;
+  font-size: .8rem;
+}
+
+/* ==========================================
+   MAIN CONTENT
+========================================== */
+
+.events-main {
+  width: min(calc(100% - 40px), 1050px);
+  min-width: 0;
+  margin: 48px auto 0;
+}
+
+.events-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.events-section-heading h2 {
+  margin: 8px 0 5px;
+  color: #533b4a;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+}
+
+.events-section-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .92rem;
+}
+
+.events-count {
+  flex-shrink: 0;
+  padding: 9px 15px;
+  background: #fff0f3;
+  border: 1px solid #f0dce3;
+  border-radius: 25px;
+  color: #98536e;
+  font-size: .8rem;
+  font-weight: 800;
+}
+
+/* ==========================================
+   CATEGORY FILTERS
+========================================== */
+
+.events-filter {
+  margin-bottom: 27px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #f0e5e9;
+  border-radius: 17px;
+  box-shadow: 0 5px 20px rgba(91,58,75,.04);
+}
+
+.events-filter-label {
+  display: block;
+  margin-bottom: 13px;
+  color: #705b69;
+  font-size: .78rem;
+  font-weight: 800;
+}
+
+.events-filter .chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.events-filter .chip {
+  flex-shrink: 0;
+  padding: 9px 15px;
+  background: #fffaf9;
+  border: 1px solid #eadde2;
+  border-radius: 30px;
+  color: #715e6a;
+  font-family: inherit;
+  font-size: .8rem;
+  cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s;
+}
+
+.events-filter .chip:hover {
+  border-color: #c98ca2;
+  background: #fff1f4;
+}
+
+.events-filter .chip.on {
+  background: #80536b;
+  border-color: #80536b;
+  color: #fff;
+}
+
+/* ==========================================
+   EVENTS + DONATION LAYOUT
+========================================== */
+
+.events-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 28px;
+}
+
+.events-list-column {
+  min-width: 0;
+}
+
+.events-sidebar {
+  min-width: 0;
+  position: sticky;
+  top: 24px;
+}
+
+/* ==========================================
+   EVENT LIST
+========================================== */
+
+.ev-list {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  min-width: 0;
+}
+
+.ev-card {
+  min-width: 0;
+  padding: 25px;
+  background: #fff;
+  border: 1px solid #eee2e7;
+  border-radius: 19px;
+  box-shadow: 0 6px 22px rgba(91,58,75,.055);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.ev-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(91,58,75,.09);
+}
+
+.ev-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  min-width: 0;
+}
+
+/* Date */
+
+.ev-date {
+  flex: 0 0 72px;
+  width: 72px;
+  height: 78px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(145deg, #fff0f3, #f8e4eb);
+  border: 1px solid #f0dce3;
+  border-radius: 15px;
+  color: #80536b;
+}
+
+.ev-date-month {
+  font-size: .75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+
+.ev-date strong {
+  margin-top: 1px;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.8rem;
+  line-height: 1.2;
+}
+
+/* Event content */
+
+.ev-card-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ev-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+
+.ev-card-content h2 {
+  margin: 12px 0 9px;
+  color: #533b4a;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(1.25rem, 3vw, 1.65rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ev-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 13px;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.ev-description {
+  max-width: 68ch;
+  margin: 0;
+  color: #756875;
+  font-size: .91rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+/* Event actions */
+
+.ev-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 13px;
+  margin-top: 20px;
+}
+
+.ev-price {
+  color: #92627a;
+  font-size: .83rem;
+  font-weight: 800;
+}
+
+.ev-note {
+  color: var(--muted);
+  font-size: .77rem;
+  line-height: 1.5;
+}
+
+/* ==========================================
+   EXPANDABLE TICKET PANEL
+========================================== */
+
+.ev-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid #f0e5e9;
+}
+
+.ev-box {
+  min-width: 0;
+  padding: 21px;
+  background: #fffaf9;
+  border: 1px solid #f0e5e9;
+  border-radius: 15px;
+}
+
+.ev-box-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 19px;
+}
+
+.ev-box-icon {
+  flex: 0 0 39px;
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  background: #f8e6ec;
+  border-radius: 50%;
+  color: #a45d79;
+  font-size: 1.3rem;
+}
+
+.ev-box-heading h3 {
+  margin: 0;
+  color: #604657;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.1rem;
+}
+
+.ev-box-heading p {
+  margin: 4px 0 0;
+  color: #94828c;
+  font-size: .78rem;
+  line-height: 1.6;
+}
+
+/* Forms */
+
+.ev-box form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ev-box label {
+  color: #6f5967;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.ev-box select,
+.ev-box input[type="number"],
+.ev-box input[type="tel"] {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e9dce2;
+  border-radius: 9px;
+  color: #604657;
+  font: inherit;
+  font-size: .9rem;
+}
+
+.ev-ticket-info,
+.ev-total,
+.ev-fundraising-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ev-ticket-info strong,
+.ev-total strong,
+.ev-fundraising-info strong {
+  color: #80536b;
+  font-size: .9rem;
+}
+
+.ev-ticket-info span,
+.ev-total span,
+.ev-fundraising-info span {
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.ev-total {
+  padding: 13px 0;
+  border-top: 1px solid #eee2e7;
+}
+
+.ev-box .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.ev-box .btn:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+/* Donation amounts */
+
+.ev-box .amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ev-box .amounts .chip {
+  padding: 9px 13px;
+  background: #fff;
+  border: 1px solid #e8d9e0;
+  border-radius: 25px;
+  color: #80536b;
+  cursor: pointer;
+}
+
+.ev-box .amounts .chip.on {
+  background: #80536b;
+  border-color: #80536b;
+  color: #fff;
+}
+
+/* Anonymous donation checkbox */
+
+.ev-box .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ev-box .check input {
+  accent-color: #80536b;
+}
+
+.ev-box .check label {
+  margin: 0;
+}
+
+/* Progress bar */
+
+.ev-fundraising-info {
+  margin: 10px 0 18px;
+}
+
+.bar-track {
+  height: 9px;
+  overflow: hidden;
+  background: #f0e3e8;
+  border-radius: 20px;
+}
+
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #b87891, #80536b);
+  border-radius: inherit;
+  transition: width .3s ease;
+}
+
+/* Success messages */
+
+.ev-box .ok {
+  padding: 15px;
+  background: #f0f8f1;
+  border: 1px solid #d7ead9;
+  border-radius: 10px;
+  color: #416b4b;
+  font-size: .85rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.ev-box .ok p {
+  margin: 5px 0 0;
+}
+
+/* ==========================================
+   EMPTY STATE
+========================================== */
+
+.events-empty {
+  padding: 55px 25px;
+  background: #fff;
+  border: 1px dashed #e7d3dc;
+  border-radius: 19px;
+  text-align: center;
+}
+
+.events-empty > span {
+  display: inline-grid;
+  width: 55px;
+  height: 55px;
+  place-items: center;
+  background: #fff0f3;
+  border-radius: 50%;
+  color: #a45d79;
+  font-size: 1.8rem;
+}
+
+.events-empty h3 {
+  margin: 17px 0 8px;
+  color: #604657;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.3rem;
+}
+
+.events-empty p {
+  max-width: 420px;
+  margin: 0 auto 18px;
+  color: #8b7b85;
+  font-size: .88rem;
+  line-height: 1.7;
+}
+
+/* ==========================================
+   PADS FOR HER COLLAPSIBLE DROPDOWN
+========================================== */
+
+.ev-donation-dropdown {
+  width: 100%;
+  min-width: 0;
+  background: linear-gradient(145deg, #fff9fb, #fff0f4);
+  border: 1px solid #efd6df;
+  border-radius: 17px;
+  overflow: hidden;
+  box-shadow: 0 6px 22px rgba(91, 58, 75, .06);
+}
+
+.ev-donation-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 19px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ev-donation-summary-content {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.ev-donation-heart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #f5dce5;
+  color: #a45d79;
+  font-size: 27px;
+}
+
+.ev-donation-summary h3 {
+  margin: 0 0 5px;
+  color: #684657;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ev-donation-summary p {
+  margin: 0;
+  color: #806b77;
+  font-size: .78rem;
+  line-height: 1.5;
+}
+
+.ev-donation-chevron {
+  flex-shrink: 0;
+  color: #a45d79;
+  font-size: 25px;
+  transition: transform .25s ease;
+}
+
+.ev-donation-dropdown.is-open .ev-donation-chevron {
+  transform: rotate(180deg);
+}
+
+/* Expanded donation content */
+
+.ev-donation-dropdown-content {
+  min-width: 0;
+  padding: 0 16px 17px;
+  border-top: 1px solid #efdde4;
+}
+
+.ev-donation-dropdown-content .ev-donation-box {
+  padding: 16px 0 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  border-radius: 0;
+}
+
+.ev-donation-box .ev-box-heading {
+  align-items: flex-start;
+  margin-bottom: 15px;
+}
+
+.ev-donation-box .ev-box-icon {
+  background: #f5dce5;
+  color: #a45d79;
+}
+
+.ev-donation-box .ev-box-heading h3 {
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+.ev-donation-box .ev-box-heading p {
+  line-height: 1.6;
+}
+
+.ev-donation-message {
+  margin: 0 0 13px;
+  color: #75616e;
+  font-size: .84rem;
+  line-height: 1.8;
+}
+
+.ev-donation-progress {
+  padding: 15px 0;
+  margin: 10px 0 15px;
+  border-top: 1px solid #efdde4;
+  border-bottom: 1px solid #efdde4;
+}
+
+.ev-donation-progress .ev-fundraising-info {
+  margin: 0 0 10px;
+}
+
+.ev-donation-progress .meta {
+  margin: 8px 0 0;
+  font-size: .75rem;
+}
+
+.ev-donation-box form {
+  gap: 10px;
+}
+
+.ev-donation-box .amounts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.ev-donation-box .amounts .chip {
+  min-width: 0;
+  padding: 9px 5px;
+  font-size: .76rem;
+  white-space: nowrap;
+}
+
+.ev-donation-box input[type="number"],
+.ev-donation-box input[type="tel"] {
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  background: #fff;
+  border: 1px solid #e9dce2;
+  border-radius: 9px;
+  color: #604657;
+  font: inherit;
+  font-size: .9rem;
+}
+
+.ev-donation-box .btn {
+  padding: 12px 15px;
+  font-size: .85rem;
+}
+
+.ev-donation-box .check {
+  padding: 5px 0;
+}
+
+.ev-donation-box .meta {
+  line-height: 1.6;
+}
+
+.ev-donation-box .ok {
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+.events-page button:focus-visible,
+.events-page a:focus-visible,
+.events-page input:focus-visible,
+.events-page select:focus-visible {
+  outline: 3px solid #c58ba1;
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   TABLET
+========================================== */
+
+@media (max-width: 900px) {
+  .events-layout {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 18px;
+  }
+
+  .events-sidebar .ev-donation-box {
+    padding: 16px;
+  }
+}
+
+/* ==========================================
+   MOBILE - 700px AND BELOW
+========================================== */
+
+@media (max-width: 700px) {
+
+  .events-hero {
+    padding: 55px 20px;
+    border-radius: 0 0 22px 22px;
+  }
+
+  .events-hero-inner > p {
+    font-size: .92rem;
+    line-height: 1.75;
+  }
+
+  .events-main {
+    width: calc(100% - 28px);
+    margin-top: 32px;
+  }
+
+  .events-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .events-section-heading h2 {
+    font-size: 1.9rem;
+  }
+
+  .events-count {
+    align-self: flex-start;
+  }
+
+  /* Horizontal scrolling category filters */
+
+  .events-filter {
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+
+  .events-filter .chips-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 7px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .events-filter .chip {
+    white-space: nowrap;
+    min-height: 40px;
+  }
+
+  /* Stack events and donation section */
+
+  .events-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 25px;
+  }
+
+  .events-list-column {
+    order: 1;
+  }
+
+  .events-sidebar {
+    position: static;
+    order: 2;
+    width: 100%;
+  }
+
+  /* Event cards */
+
+  .ev-list {
+    gap: 15px;
+  }
+
+  .ev-card {
+    padding: 19px;
+  }
+
+  .ev-card-top {
+    gap: 14px;
+  }
+
+  .ev-date {
+    flex: 0 0 59px;
+    width: 59px;
+    height: 68px;
+  }
+
+  .ev-date strong {
+    font-size: 1.5rem;
+  }
+
+  .ev-card-content h2 {
+    font-size: 1.3rem;
+  }
+
+  .ev-details {
+    gap: 8px;
+  }
+
+  .ev-description {
+    font-size: .87rem;
+    line-height: 1.75;
+  }
+
+  .ev-actions {
+    gap: 11px;
+    margin-top: 16px;
+  }
+
+  /* Ticket form */
+
+  .ev-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+    margin-top: 18px;
+    padding-top: 17px;
+  }
+
+  .ev-box {
+    padding: 17px;
+  }
+
+  /* Donation dropdown */
+
+  .ev-donation-summary {
+    padding: 16px;
+  }
+
+  .ev-donation-dropdown-content {
+    padding: 0 13px 15px;
+  }
+
+  .ev-donation-dropdown-content .ev-donation-box {
+    padding: 15px 0 0;
+  }
+
+  .ev-donation-box .amounts .chip {
+    min-height: 40px;
+  }
+
+  /* Bigger form controls */
+
+  .ev-box input,
+  .ev-box select {
+    min-height: 44px;
+  }
+
+  .ev-box .btn {
+    min-height: 45px;
+  }
+
+  .events-empty {
+    padding: 40px 18px;
+  }
+}
+
+/* ==========================================
+   SMALL MOBILE - 480px AND BELOW
+========================================== */
+
+@media (max-width: 480px) {
+
+  .events-hero {
+    padding: 45px 16px;
+    border-radius: 0 0 20px 20px;
+  }
+
+  .events-hero h1 {
+    font-size: 2rem;
+    line-height: 1.2;
+    margin: 14px auto;
+  }
+
+  .events-hero-inner > p {
+    font-size: .86rem;
+  }
+
+  .events-hero-note {
+    max-width: 100%;
+    padding: 10px 13px;
+    font-size: .72rem;
+    line-height: 1.5;
+  }
+
+  .events-main {
+    width: calc(100% - 24px);
+    margin-top: 27px;
+  }
+
+  .events-section-heading h2 {
+    font-size: 1.75rem;
+  }
+
+  .events-filter {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .events-filter-label {
+    font-size: .75rem;
+  }
+
+  /* Event card becomes vertically stacked */
+
+  .ev-card {
+    padding: 15px;
+    border-radius: 15px;
+  }
+
+  .ev-card-top {
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .ev-date {
+    flex: 0 0 auto;
+    flex-direction: row;
+    width: auto;
+    height: auto;
+    min-width: 90px;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 9px;
+  }
+
+  .ev-date strong {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .ev-date-month {
+    font-size: .7rem;
+  }
+
+  .ev-card-content {
+    width: 100%;
+  }
+
+  .ev-card-content h2 {
+    margin: 10px 0 8px;
+    font-size: 1.25rem;
+  }
+
+  .ev-details {
+    flex-direction: column;
+    gap: 7px;
+    font-size: .78rem;
+  }
+
+  .ev-description {
+    font-size: .85rem;
+    line-height: 1.7;
+  }
+
+  .ev-actions {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ev-actions .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .ev-price,
+  .ev-note {
+    font-size: .77rem;
+  }
+
+  /* Ticket panel */
+
+  .ev-panel {
+    margin-top: 15px;
+    padding-top: 15px;
+  }
+
+  .ev-box {
+    padding: 15px;
+    border-radius: 13px;
+  }
+
+  .ev-box-heading {
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+
+  .ev-box-icon {
+    flex-basis: 35px;
+    width: 35px;
+    height: 35px;
+  }
+
+  .ev-box-heading h3 {
+    font-size: 1rem;
+  }
+
+  .ev-box-heading p {
+    font-size: .75rem;
+  }
+
+  /* Pads for Her dropdown */
+
+  .ev-donation-summary {
+    padding: 14px;
+    gap: 9px;
+  }
+
+  .ev-donation-summary-content {
+    gap: 10px;
+  }
+
+  .ev-donation-heart {
+    width: 36px;
+    height: 36px;
+    font-size: 23px;
+  }
+
+  .ev-donation-summary h3 {
+    font-size: .9rem;
+  }
+
+  .ev-donation-summary p {
+    font-size: .73rem;
+    line-height: 1.45;
+  }
+
+  .ev-donation-chevron {
+    font-size: 22px;
+  }
+
+  .ev-donation-dropdown-content {
+    padding: 0 12px 13px;
+  }
+
+  .ev-donation-message {
+    font-size: .81rem;
+    line-height: 1.7;
+  }
+
+  .ev-donation-box .amounts {
+    gap: 6px;
+  }
+
+  .ev-donation-box .amounts .chip {
+    padding: 9px 3px;
+    font-size: .7rem;
+  }
+
+  /* Avoid small text inputs triggering zoom on iPhones */
+
+  .ev-box input,
+  .ev-box select {
+    font-size: 16px;
+  }
+
+  .events-empty {
+    padding: 35px 15px;
+  }
+
+  .events-empty h3 {
+    font-size: 1.15rem;
+  }
+}
+
+/* ==========================================
+   EXTRA SMALL MOBILE - 360px AND BELOW
+========================================== */
+
+@media (max-width: 360px) {
+
+  .events-main {
+    width: calc(100% - 20px);
+  }
+
+  .events-hero h1 {
+    font-size: 1.75rem;
+  }
+
+  .ev-card {
+    padding: 12px;
+  }
+
+  .ev-donation-summary {
+    padding: 12px;
+  }
+
+  .ev-donation-summary h3 {
+    font-size: .84rem;
+  }
+
+  .ev-donation-summary p {
+    font-size: .69rem;
+  }
+
+  .ev-donation-box .amounts .chip {
+    font-size: .66rem;
+  }
+}
+
+/* ==========================================
+   REDUCED MOTION
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-card,
+  .ev-card:hover {
+    transition: none;
+    transform: none;
+  }
+
+  .bar-fill,
+  .ev-donation-chevron {
+    transition: none;
+  }
+}

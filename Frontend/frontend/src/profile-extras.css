@@ -1,0 +1,825 @@
+
+/* ==========================================
+   HER SPACE — PROFILE EXTRAS
+   My Shares and My Tickets
+========================================== */
+
+.pfx {
+  width: 100%;
+  min-width: 0;
+  color: #40353a;
+}
+
+/* ==========================================
+   SECTION HEADER
+========================================== */
+
+.pfx-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.pfx-eyebrow {
+  display: block;
+  margin-bottom: 7px;
+  color: #b76e80;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.pfx-head h2 {
+  margin: 0;
+  color: #49343e;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 25px;
+}
+
+.pfx-description {
+  margin: 6px 0 0;
+  color: #897d82;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pfx-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 39px;
+  padding: 9px 14px;
+  border: 1px solid #b76e80;
+  border-radius: 9px;
+  background: #b76e80;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+
+.pfx-add-btn:hover {
+  background: #985568;
+  color: white;
+  transform: translateY(-1px);
+}
+
+.pfx-add-btn span {
+  font-size: 17px;
+  line-height: 1;
+}
+
+/* ==========================================
+   SHARES GRID
+========================================== */
+
+.pfx-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfx-card {
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px solid #eee3e6;
+  border-radius: 14px;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.pfx-card:hover {
+  border-color: #e4c3cc;
+  box-shadow: 0 7px 20px rgba(72, 43, 55, .06);
+  transform: translateY(-2px);
+}
+
+/* ==========================================
+   PHOTO SHARES
+========================================== */
+
+.pfx-image-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #f8edf0;
+}
+
+.pfx-image-wrap img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .35s ease;
+}
+
+.pfx-card:hover .pfx-image-wrap img {
+  transform: scale(1.035);
+}
+
+.pfx-image-category {
+  position: absolute;
+  left: 11px;
+  bottom: 11px;
+  max-width: calc(100% - 22px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border: 1px solid rgba(255,255,255,.65);
+  border-radius: 20px;
+  background: rgba(255,255,255,.92);
+  color: #985568;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* ==========================================
+   MUSIC / PODCAST / BOOK COVERS
+========================================== */
+
+.pfx-resource-cover {
+  position: relative;
+  min-height: 155px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: linear-gradient(135deg, #f9e8ed, #f1d2db);
+  color: #985568;
+}
+
+.pfx-resource-decoration {
+  position: absolute;
+  right: -13px;
+  top: -35px;
+  color: rgba(255,255,255,.48);
+  font-size: 130px;
+  transform: rotate(-15deg);
+}
+
+.pfx-resource-icon {
+  position: relative;
+  z-index: 1;
+  font-size: 43px;
+}
+
+.pfx-resource-type {
+  position: relative;
+  z-index: 1;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.pfx-resource-music {
+  background: linear-gradient(135deg, #f4dfe8, #e9c4d3);
+}
+
+.pfx-resource-podcast {
+  background: linear-gradient(135deg, #f6e7e0, #ead2c8);
+  color: #976b5e;
+}
+
+.pfx-resource-book {
+  background: linear-gradient(135deg, #f0e9dd, #e5d6c0);
+  color: #897052;
+}
+
+.pfx-resource-photo {
+  min-height: 155px;
+  background: #f8edf0;
+}
+
+/* ==========================================
+   SHARE CONTENT
+========================================== */
+
+.pfx-share-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 15px;
+}
+
+.pfx-content-type {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px 8px;
+  margin-bottom: 7px;
+  border-radius: 20px;
+  background: #f8e9ed;
+  color: #985568;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.pfx-resource-title {
+  margin: 0 0 5px;
+  color: #49343e;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 17px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.pfx-resource-creator {
+  margin: 0 0 8px;
+  color: #897d82;
+  font-size: 11px;
+}
+
+.pfx-share-caption {
+  margin: 8px 0 12px;
+  color: #71646a;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.pfx-share-caption:empty {
+  display: none;
+}
+
+/* ==========================================
+   EXTERNAL LINKS
+========================================== */
+
+.pfx-resource-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  margin: 2px 0 12px;
+  padding: 8px 11px;
+  border-radius: 7px;
+  background: #f8e9ed;
+  color: #985568;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .2s ease;
+}
+
+.pfx-resource-link:hover {
+  background: #f1dce2;
+  color: #814657;
+}
+
+/* ==========================================
+   LIKES AND ANONYMOUS STATUS
+========================================== */
+
+.pfx-share-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: auto;
+  padding: 11px 0;
+  color: #897d82;
+  font-size: 10px;
+}
+
+.pfx-share-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pfx-share-meta > span:first-child > span {
+  color: #b76e80;
+  font-size: 16px;
+}
+
+.pfx-anonymous {
+  color: #897d82;
+}
+
+/* ==========================================
+   CARD FOOTER / DELETE
+========================================== */
+
+.pfx-card-footer {
+  padding-top: 10px;
+  border-top: 1px solid #f1e9ec;
+}
+
+.pfx-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #b64c5b;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pfx-delete-btn:hover {
+  text-decoration: underline;
+}
+
+.pfx-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.pfx-confirm p {
+  margin: 0;
+  color: #49343e;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pfx-confirm > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.pfx-delete-confirm,
+.pfx-cancel-confirm {
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pfx-delete-confirm {
+  border: 1px solid #f0d0d5;
+  background: #fff0f1;
+  color: #b64c5b;
+}
+
+.pfx-cancel-confirm {
+  border: 1px solid #eee3e6;
+  background: white;
+  color: #71646a;
+}
+
+.pfx-delete-confirm:disabled,
+.pfx-cancel-confirm:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* ==========================================
+   EMPTY STATE
+========================================== */
+
+.pfx-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 38px 20px;
+  text-align: center;
+  background: white;
+  border: 1px dashed #e6cbd3;
+  border-radius: 14px;
+}
+
+.pfx-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: #f8e9ed;
+  color: #985568;
+  font-size: 25px;
+}
+
+.pfx-empty h3 {
+  margin: 0;
+  color: #49343e;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 21px;
+}
+
+.pfx-empty p {
+  max-width: 400px;
+  margin: 8px 0 17px;
+  color: #897d82;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* ==========================================
+   LOADING AND ERROR
+========================================== */
+
+.pfx-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 140px;
+  color: #897d82;
+  font-size: 12px;
+}
+
+.pfx-spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid #f8e9ed;
+  border-top-color: #b76e80;
+  border-radius: 50%;
+  animation: pfx-spin .8s linear infinite;
+}
+
+@keyframes pfx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pfx-error {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border: 1px solid #f0d8db;
+  border-radius: 9px;
+  background: #fff5f5;
+  color: #a44450;
+  font-size: 12px;
+}
+
+.pfx-error button {
+  flex-shrink: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 19px;
+  cursor: pointer;
+}
+
+/* ==========================================
+   TABLET
+========================================== */
+
+@media (max-width: 850px) {
+  .pfx-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
+}
+
+/* ==========================================
+   MOBILE
+========================================== */
+
+@media (max-width: 560px) {
+  .pfx-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 15px;
+  }
+
+  .pfx-head h2 {
+    font-size: 23px;
+  }
+
+  .pfx-description {
+    font-size: 11px;
+  }
+
+  .pfx-add-btn {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .pfx-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .pfx-card {
+    border-radius: 11px;
+  }
+
+  .pfx-image-wrap {
+    aspect-ratio: 1 / 1;
+  }
+
+  .pfx-resource-cover,
+  .pfx-resource-photo {
+    min-height: 115px;
+  }
+
+  .pfx-resource-icon {
+    font-size: 34px;
+  }
+
+  .pfx-resource-decoration {
+    font-size: 95px;
+  }
+
+  .pfx-share-body {
+    padding: 11px;
+  }
+
+  .pfx-resource-title {
+    font-size: 14px;
+  }
+
+  .pfx-resource-creator {
+    font-size: 10px;
+  }
+
+  .pfx-share-caption {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .pfx-share-meta {
+    gap: 7px;
+    font-size: 9px;
+  }
+
+  .pfx-resource-link {
+    padding: 7px 8px;
+    font-size: 10px;
+  }
+
+  .pfx-confirm > div {
+    flex-direction: column;
+  }
+
+  .pfx-delete-confirm,
+  .pfx-cancel-confirm {
+    width: 100%;
+  }
+
+  .pfx-empty {
+    padding: 30px 15px;
+  }
+
+  .pfx-empty h3 {
+    font-size: 19px;
+  }
+
+  .pfx-empty p {
+    font-size: 11px;
+  }
+}
+
+/* ==========================================
+   VERY SMALL MOBILE
+========================================== */
+
+@media (max-width: 350px) {
+  .pfx-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pfx-image-wrap {
+    aspect-ratio: 4 / 3;
+  }
+
+  .pfx-resource-cover {
+    min-height: 140px;
+  }
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+.pfx button:focus-visible,
+.pfx a:focus-visible {
+  outline: 3px solid rgba(183, 110, 128, .3);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfx *,
+  .pfx *::before,
+  .pfx *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+/* ==========================================
+   MY TICKETS — EVENT APPLICATIONS
+========================================== */
+
+.pfx-ticket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfx-ticket {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  min-width: 0;
+  padding: 17px;
+  background: white;
+  border: 1px solid #eee3e6;
+  border-radius: 13px;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.pfx-ticket:hover {
+  border-color: #e4c3cc;
+  box-shadow: 0 5px 16px rgba(72, 43, 55, .045);
+}
+
+.pfx-ticket-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #f8e9ed;
+  color: #985568;
+  font-size: 25px;
+}
+
+.pfx-ticket-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.pfx-ticket-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pfx-ticket-title-row h3 {
+  margin: 1px 0 0;
+  color: #49343e;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 17px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.pfx-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 6px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.pfx-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pfx-pending {
+  background: #fff4df;
+  color: #9b7130;
+}
+
+.pfx-confirmed {
+  background: #eaf5ed;
+  color: #477b56;
+}
+
+.pfx-cancelled {
+  background: #fff0f1;
+  color: #b64c5b;
+}
+
+.pfx-ticket-details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px 16px;
+  margin-top: 10px;
+  color: #897d82;
+  font-size: 11px;
+}
+
+.pfx-ticket-details > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+
+.pfx-ticket-details > span > span {
+  color: #b76e80;
+  font-weight: 700;
+}
+
+.pfx-ticket-note {
+  margin: 11px 0 0;
+  color: #987a45;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.pfx-ticket-note.confirmed-note {
+  color: #477b56;
+}
+
+.pfx-ticket-note.cancelled-note {
+  color: #b64c5b;
+}
+
+/* ==========================================
+   TICKETS — TABLET
+========================================== */
+
+@media (max-width: 700px) {
+  .pfx-ticket-title-row {
+    flex-wrap: wrap;
+  }
+}
+
+/* ==========================================
+   TICKETS — MOBILE
+========================================== */
+
+@media (max-width: 560px) {
+  .pfx-ticket {
+    gap: 11px;
+    padding: 13px;
+  }
+
+  .pfx-ticket-icon {
+    width: 37px;
+    height: 37px;
+    border-radius: 10px;
+    font-size: 21px;
+  }
+
+  .pfx-ticket-title-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .pfx-ticket-title-row h3 {
+    font-size: 15px;
+  }
+
+  .pfx-status {
+    font-size: 9px;
+    padding: 5px 8px;
+  }
+
+  .pfx-ticket-details {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+    font-size: 10px;
+  }
+
+  .pfx-ticket-note {
+    font-size: 10px;
+  }
+}

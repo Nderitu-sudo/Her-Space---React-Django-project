@@ -1,0 +1,6 @@
+.nav-active{color:var(--accent)!important;font-weight:700}
+.actbtn{background:none;border:0;font:inherit;color:var(--muted);cursor:pointer;padding:0}
+.actbtn:hover,.actbtn.on{color:var(--accent)}
+.comment{border-top:1px solid var(--line);padding:14px 0}
+.error{color:#a02848;font-size:.95rem;margin:8px 0}
+.ok{background:#e6f4ea;color:#1e5a32;border-radius:12px;padding:12px 16px;margin:16px 0}
