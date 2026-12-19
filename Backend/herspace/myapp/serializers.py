@@ -16,6 +16,7 @@ from .models import (
     TicketBooking,
     DonationCampaign,
     AwarenessArticle,
+    Report,
 )
 
 import io
@@ -545,3 +546,5 @@ class AwarenessSerializer(serializers.ModelSerializer):
                 })
 
         return out
+
+

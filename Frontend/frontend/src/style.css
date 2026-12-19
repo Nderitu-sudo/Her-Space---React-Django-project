@@ -37,7 +37,18 @@ textarea{min-height:160px;resize:vertical}
 footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:.9rem}
 
 /* richer background */
-body{background-color:#f8f3fa;background-image:radial-gradient(circle at 10% 6%,rgba(184,74,115,.16),transparent 38%),radial-gradient(circle at 92% 18%,rgba(91,58,115,.18),transparent 40%),radial-gradient(circle at 50% 100%,rgba(240,190,210,.35),transparent 45%),radial-gradient(rgba(91,58,115,.10) 1px,transparent 1.6px);background-size:auto,auto,auto,22px 22px;background-attachment:fixed}
+html{background:#f8f3fa}
+body{background:transparent}
+
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  background:
+    linear-gradient(rgba(250,247,251,.55), rgba(250,247,251,.55)),
+    url("./assets/image.png") center / cover no-repeat;
+}
 header{background:rgba(255,255,255,.78);backdrop-filter:blur(8px)}
 footer{background:rgba(255,255,255,.6)}
 .card{box-shadow:0 8px 24px rgba(91,58,115,.09)}

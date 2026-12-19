@@ -21,30 +21,50 @@ export default function Login() {
       [e.target.name]: e.target.value
     });
 
-    const submit = async (e) => {
-  e.preventDefault();
-  setError("");
-  try {
-    // Django's login expects the email in the "username" field.
-    const data = await api("/token/", {
-      method: "POST",
-      body: { username: form.email, password: form.password },
-    });
-    localStorage.setItem("access", data.access);
-    localStorage.setItem("refresh", data.refresh);
-    localStorage.setItem("username", data.username);
-    nav("/posts");
-  } catch (err) {
-    setError(err && err.detail ? "That email and password don’t match." : errorText(err));
-  }
-};
+  const submit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    try {
+      // Log in the user
+      const data = await api("/token/", {
+        method: "POST",
+        body: {
+          username: form.email,
+          password: form.password
+        }
+      });
+
+      // Save authentication tokens
+      localStorage.setItem("access", data.access);
+      localStorage.setItem("refresh", data.refresh);
+      localStorage.setItem("username", data.username);
+
+      // Check whether the logged-in user is an administrator
+      try {
+        await api("/admin/me/", { auth: true });
+        nav("/admin");
+      } catch (adminError) {
+        if (adminError.status === 403) {
+          nav("/posts");
+        } else {
+          throw adminError;
+        }
+      }
+
+    } catch (err) {
+      setError(
+        err && err.detail
+          ? "That email and password don’t match."
+          : errorText(err)
+      );
+    }
+  };
 
   return (
     <main className="auth login-page">
 
-      {/* LEFT WELCOME SECTION */}
       <section className="auth-side">
-
         <span className="auth-eyebrow">
           ♡ YOUR SPACE IS WAITING
         </span>
@@ -60,12 +80,9 @@ export default function Login() {
           to listen.
         </p>
 
-        {/* COMMUNITY BENEFITS */}
         <div className="register-benefits">
-
           <div className="benefit">
             <span className="benefit-icon">♡</span>
-
             <div>
               <h3>Stay connected</h3>
               <p>
@@ -77,7 +94,6 @@ export default function Login() {
 
           <div className="benefit">
             <span className="benefit-icon">✿</span>
-
             <div>
               <h3>Your voice still matters</h3>
               <p>
@@ -86,20 +102,11 @@ export default function Login() {
               </p>
             </div>
           </div>
-
-          
-
         </div>
-
-        
-
       </section>
 
-      {/* LOGIN FORM */}
       <form className="card auth-form" onSubmit={submit}>
-
         <div className="form-heading">
-
           <span className="auth-eyebrow">
             WELCOME HOME
           </span>
@@ -109,15 +116,10 @@ export default function Login() {
           <p>
             We're glad you're back. Enter your details below.
           </p>
-
         </div>
 
-        {/* EMAIL */}
         <div className="form-group">
-
-          <label htmlFor="e">
-            Email address
-          </label>
+          <label htmlFor="e">Email address</label>
 
           <input
             id="e"
@@ -129,12 +131,9 @@ export default function Login() {
             onChange={change}
             required
           />
-
         </div>
 
-        {/* PASSWORD */}
         <div className="form-group">
-
           <PasswordField
             id="p"
             name="password"
@@ -144,24 +143,20 @@ export default function Login() {
             onChange={change}
             required
           />
-
         </div>
 
-        {/* FORGOT PASSWORD */}
         <div className="login-forgot">
           <Link to="/forgot-password">
             Forgot your password?
           </Link>
         </div>
 
-        {/* ERROR */}
         {error && (
           <p className="error" role="alert">
             {error}
           </p>
         )}
 
-        {/* SUBMIT */}
         <button
           className="btn"
           type="submit"
@@ -170,7 +165,6 @@ export default function Login() {
           Log in <span>→</span>
         </button>
 
-        {/* REGISTER LINK */}
         <p className="auth-alt">
           New here?{" "}
           <Link to="/register">
@@ -181,9 +175,7 @@ export default function Login() {
         <div className="form-footer">
           ♡ It's good to have you here.
         </div>
-
       </form>
-
     </main>
   );
 }

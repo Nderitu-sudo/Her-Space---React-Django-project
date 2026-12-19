@@ -384,3 +384,44 @@ class AwarenessArticle(models.Model):
         # A guide can't go live without its sources and a reviewer.
         if self.published and not (self.sources.strip() and self.reviewed_by.strip() and self.last_reviewed):
             raise ValidationError("To publish, add the sources, who reviewed it, and the date it was reviewed.")
+
+    
+class Report(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("reviewed", "Reviewed"),
+        ("dismissed", "Dismissed"),
+    ]
+
+    reporter = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE
+    )
+    post = models.ForeignKey(
+        Post,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE
+    )
+    comment = models.ForeignKey(
+        Comment,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE
+    )
+    share = models.ForeignKey(
+        "Share",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE
+    )
+    reason = models.TextField(blank=True)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="pending"
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Report #{self.pk} - {self.status}"
