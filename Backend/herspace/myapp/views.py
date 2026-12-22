@@ -1,12 +1,17 @@
 
 from datetime import timedelta
+import hashlib
+import math
+import re
 
-from django.db import transaction
-from django.db.models import Count, Q
+import requests
+
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
+from django.db import transaction
+from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import (
@@ -23,6 +28,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import (
     Profile,
+    UserIntelligenceProfile,
     Post,
     Reaction,
     Report,
@@ -35,6 +41,8 @@ from .models import (
     TicketBooking,
     DonationCampaign,
     AwarenessArticle,
+    IntelligenceEmbedding,
+    RecommendationFeedback,
 )
 
 from .serializers import (
@@ -46,14 +54,18 @@ from .serializers import (
     OpportunitySerializer,
     ShareSerializer,
     CycleEntrySerializer,
-    CycleSetting,
     EventSerializer,
     TicketSerializer,
     ProfileSerializer,
+    UserIntelligenceProfileSerializer,
     AwarenessSerializer,
     DonationCampaignSerializer,
 )
 
+
+# =========================================================
+# REGISTRATION AND AUTHENTICATION
+# =========================================================
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
@@ -63,6 +75,10 @@ class RegisterView(generics.CreateAPIView):
 class LoginView(TokenObtainPairView):
     serializer_class = EmailTokenSerializer
 
+
+# =========================================================
+# MEMBER PROFILE
+# =========================================================
 
 class MeView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -107,6 +123,53 @@ class MeView(APIView):
         })
 
 
+# =========================================================
+# HER SPACE INTELLIGENCE PROFILE
+# =========================================================
+
+class UserIntelligenceProfileView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        profile, _ = UserIntelligenceProfile.objects.get_or_create(
+            user=request.user
+        )
+
+        serializer = UserIntelligenceProfileSerializer(profile)
+
+        return Response(serializer.data)
+
+    def patch(self, request):
+        profile, _ = UserIntelligenceProfile.objects.get_or_create(
+            user=request.user
+        )
+
+        serializer = UserIntelligenceProfileSerializer(
+            profile,
+            data=request.data,
+            partial=True
+        )
+
+        serializer.is_valid(raise_exception=True)
+        profile = serializer.save()
+
+        # If a member withdraws consent, remove previously stored
+        # embeddings for their posts so they are not retained for matching.
+        if not profile.allow_ai_post_processing:
+            IntelligenceEmbedding.objects.filter(
+                content_type="post",
+                object_id__in=Post.objects.filter(
+                    author=request.user
+                ).values_list("pk", flat=True),
+            ).delete()
+
+        return Response(serializer.data)
+
+
+# =========================================================
+# CONTENT PERMISSIONS
+# =========================================================
+
 class IsOwnerOrReadOnly(permissions.BasePermission):
     """Only the author can edit or delete their own content."""
 
@@ -117,8 +180,13 @@ class IsOwnerOrReadOnly(permissions.BasePermission):
         return True
 
 
+# =========================================================
+# POSTS
+# =========================================================
+
 class PostViewSet(viewsets.ModelViewSet):
     serializer_class = PostSerializer
+
     permission_classes = [
         permissions.IsAuthenticatedOrReadOnly,
         IsOwnerOrReadOnly,
@@ -195,6 +263,7 @@ class PostViewSet(viewsets.ModelViewSet):
         )
 
         serializer.is_valid(raise_exception=True)
+
         serializer.save(
             author=request.user,
             post=post
@@ -222,11 +291,19 @@ class PostViewSet(viewsets.ModelViewSet):
         )
 
 
+# =========================================================
+# CONTACT
+# =========================================================
+
 class ContactView(generics.CreateAPIView):
     serializer_class = ContactSerializer
     permission_classes = [permissions.AllowAny]
     throttle_classes = [AnonRateThrottle]
 
+
+# =========================================================
+# OPPORTUNITIES
+# =========================================================
 
 class OpportunityViewSet(viewsets.ReadOnlyModelViewSet):
     """Public list of opportunities that haven't closed."""
@@ -239,6 +316,919 @@ class OpportunityViewSet(viewsets.ReadOnlyModelViewSet):
             deadline__gte=timezone.localdate()
         )
 
+
+# =========================================================
+# HER SPACE INTELLIGENCE MATCHING
+# =========================================================
+
+INTELLIGENCE_SYNONYMS = [
+    ("technology", "tech", "information technology", "it", "computing"),
+    ("software development", "software engineering", "programming", "coding"),
+    ("artificial intelligence", "ai", "machine learning", "deep learning"),
+    ("cybersecurity", "cyber security", "information security", "ethical hacking"),
+    ("networking", "computer networks", "network engineering", "telecommunications", "telecoms"),
+    ("entrepreneurship", "entrepreneur", "startup", "business creation"),
+    ("finance", "financial literacy", "financial management", "money management", "personal finance"),
+    ("accounting", "bookkeeping", "financial accounting"),
+    ("investment", "investing", "stock market", "wealth management"),
+    ("leadership", "management", "team management"),
+    ("communication", "public speaking", "presentation skills"),
+    ("marketing", "digital marketing", "social media marketing"),
+    ("graphic design", "visual design", "ui design", "ux design"),
+    ("web development", "frontend development", "backend development"),
+    ("human resources", "hr", "talent management"),
+    ("education", "teaching", "tutoring", "academic development"),
+    ("scholarship", "scholarships", "bursary", "bursaries", "financial aid"),
+    ("internship", "internships", "industrial attachment", "work placement"),
+    ("mentorship", "mentor", "mentoring", "career guidance"),
+    ("career development", "career growth", "professional development"),
+    ("mental health", "emotional wellbeing", "psychological wellbeing"),
+    ("women empowerment", "female empowerment", "gender equality"),
+    ("content creation", "content creator", "digital content"),
+    ("photography", "photo editing"),
+    ("fashion", "style", "fashion design"),
+    ("healthcare", "health care", "medicine", "public health"),
+    ("research", "academic research", "scientific research"),
+    ("project management", "project planning", "programme management"),
+]
+
+INTELLIGENCE_STOP_WORDS = {
+    "and", "the", "for", "with", "from", "into", "this",
+    "that", "your", "you", "are", "has", "have", "will",
+    "can", "our", "was", "were", "but", "not", "about",
+    "their", "they", "them", "she", "her", "his", "its",
+    "who", "what", "when", "where", "which", "while",
+    "been", "being", "also", "some", "more", "most",
+    "very", "much", "many", "such", "than", "then",
+    "there", "here", "how", "why", "all", "any", "each",
+    "both", "other", "new", "get", "got", "make", "made",
+    "using", "use", "used", "work", "working", "learn",
+    "learning", "help", "helping",
+}
+
+MIN_OPPORTUNITY_MATCH_SCORE = 15
+MIN_POST_MATCH_SCORE = 18
+
+
+def normalize_intelligence_text(value):
+    if value is None:
+        return ""
+
+    text = str(value).lower().strip()
+    text = text.replace("&", " and ")
+    text = re.sub(r"[_/]", " ", text)
+    text = re.sub(r"[^a-z0-9+#\s-]", " ", text)
+    text = re.sub(r"\s+", " ", text)
+
+    return text.strip()
+
+
+def intelligence_keywords(value):
+    if not value:
+        return set()
+
+    if isinstance(value, (list, tuple, set)):
+        value = " ".join(str(item) for item in value)
+
+    words = re.findall(
+        r"[a-zA-Z0-9+#]+",
+        normalize_intelligence_text(value),
+    )
+
+    return {
+        word for word in words
+        if len(word) > 2 and word not in INTELLIGENCE_STOP_WORDS
+    }
+
+
+def get_profile_items(value):
+    if not value:
+        return []
+
+    items = value if isinstance(value, (list, tuple, set)) else [value]
+    cleaned = []
+
+    for item in items:
+        phrase = normalize_intelligence_text(item)
+
+        if phrase and phrase not in cleaned:
+            cleaned.append(phrase)
+
+    return cleaned
+
+
+def get_synonyms(phrase):
+    phrase = normalize_intelligence_text(phrase)
+    matches = {phrase}
+
+    for group in INTELLIGENCE_SYNONYMS:
+        normalized_group = {
+            normalize_intelligence_text(term)
+            for term in group
+        }
+
+        if phrase in normalized_group:
+            matches.update(normalized_group)
+            break
+
+    return matches
+
+
+def phrase_matches_content(phrase, content):
+    normalized_content = normalize_intelligence_text(content)
+
+    if not normalized_content:
+        return False
+
+    for alternative in get_synonyms(phrase):
+        if not alternative:
+            continue
+
+        pattern = (
+            r"(?<![a-z0-9])"
+            + re.escape(alternative)
+            + r"(?![a-z0-9])"
+        )
+
+        if re.search(pattern, normalized_content):
+            return True
+
+    phrase_words = intelligence_keywords(phrase)
+    content_words = intelligence_keywords(normalized_content)
+
+    if len(phrase_words) >= 2:
+        overlap = phrase_words.intersection(content_words)
+
+        if len(overlap) >= max(2, round(len(phrase_words) * 0.7)):
+            return True
+
+    return False
+
+
+def score_profile_groups(profile, content, groups):
+    total_score = 0
+    reasons = []
+
+    for value, weight, reason in groups:
+        items = get_profile_items(value)
+
+        if not items:
+            continue
+
+        matched = [
+            item for item in items
+            if phrase_matches_content(item, content)
+        ]
+
+        if matched:
+            total_score += round(weight * len(matched) / len(items))
+            reasons.append(reason)
+
+    return total_score, reasons
+
+
+def score_intelligence_match(
+    profile,
+    title,
+    description,
+    organisation="",
+    category="",
+):
+    content = " ".join([
+        str(title or ""),
+        str(description or ""),
+        str(organisation or ""),
+        str(category or ""),
+    ])
+
+    groups = [
+        (profile.interests, 40, "Matches your interests"),
+        (profile.career_goals, 30, "Aligns with your career goals"),
+        (profile.skills, 15, "Relates to your skills"),
+        (profile.field_of_study, 15, "Relates to your field of study"),
+    ]
+
+    score, reasons = score_profile_groups(profile, content, groups)
+
+    return min(score, 100), reasons
+
+
+def score_post_match(profile, post):
+    content = " ".join([
+        str(post.title or ""),
+        str(post.body or ""),
+        str(post.topic or ""),
+    ])
+
+    groups = [
+        (profile.interests, 50, "Related to your passions and interests"),
+        (profile.career_goals, 25, "Connects with your goals"),
+        (profile.skills, 15, "Related to your skills"),
+        (profile.field_of_study, 10, "Related to your field of study"),
+    ]
+
+    score, reasons = score_profile_groups(profile, content, groups)
+
+    return min(score, 100), reasons
+
+
+# =========================================================
+# SEMANTIC EMBEDDINGS
+# =========================================================
+
+def get_openai_embedding(text):
+    """
+    Obtain an embedding from OpenAI.
+
+    The API key is read from Django settings.
+    It must never be exposed to the React frontend.
+    """
+
+    api_key = getattr(settings, "OPENAI_API_KEY", "")
+
+    if not api_key or not text:
+        return None
+
+    model = getattr(
+        settings,
+        "OPENAI_EMBEDDING_MODEL",
+        "text-embedding-3-small",
+    )
+
+    try:
+        response = requests.post(
+            "https://api.openai.com/v1/embeddings",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": model,
+                "input": text,
+            },
+            timeout=30,
+        )
+
+        response.raise_for_status()
+
+        data = response.json()
+        vector = data["data"][0]["embedding"]
+
+        if not isinstance(vector, list):
+            return None
+
+        if not vector or not all(
+            isinstance(value, (int, float))
+            for value in vector
+        ):
+            return None
+
+        return vector
+
+    except (
+        requests.RequestException,
+        KeyError,
+        IndexError,
+        TypeError,
+        ValueError,
+    ):
+        return None
+
+
+def cosine_similarity(vector_a, vector_b):
+    if not vector_a or not vector_b:
+        return 0.0
+
+    if len(vector_a) != len(vector_b):
+        return 0.0
+
+    try:
+        dot = sum(
+            a * b for a, b in zip(vector_a, vector_b)
+        )
+
+        magnitude_a = math.sqrt(
+            sum(a * a for a in vector_a)
+        )
+
+        magnitude_b = math.sqrt(
+            sum(b * b for b in vector_b)
+        )
+
+    except (TypeError, ValueError):
+        return 0.0
+
+    if not magnitude_a or not magnitude_b:
+        return 0.0
+
+    return dot / (magnitude_a * magnitude_b)
+
+
+def content_embedding(content_type, obj, text):
+    """
+    Return an existing embedding when content has not changed.
+    Otherwise request and store a new embedding.
+    """
+
+    content_hash = hashlib.sha256(
+        text.encode("utf-8")
+    ).hexdigest()
+
+    record, _ = IntelligenceEmbedding.objects.get_or_create(
+        content_type=content_type,
+        object_id=obj.pk,
+    )
+
+    if (
+        record.status == "indexed"
+        and record.content_hash == content_hash
+        and record.embedding
+    ):
+        return record.embedding
+
+    record.status = "pending"
+    record.last_error = ""
+
+    record.save(
+        update_fields=[
+            "status",
+            "last_error",
+            "updated_at",
+        ]
+    )
+
+    vector = get_openai_embedding(text)
+
+    if vector is None:
+        record.status = "failed"
+        record.last_error = "Embedding service unavailable."
+
+        record.save(
+            update_fields=[
+                "status",
+                "last_error",
+                "updated_at",
+            ]
+        )
+
+        return None
+
+    record.embedding = vector
+    record.content_hash = content_hash
+    record.status = "indexed"
+    record.indexed_at = timezone.now()
+    record.last_error = ""
+
+    record.save()
+
+    return vector
+
+
+def profile_embedding_text(profile):
+    """
+    Only explicit recommendation preferences are used.
+
+    Cycle records, cycle settings, account identifiers,
+    names and email addresses are never included.
+    """
+
+    sections = [
+        ("Interests", profile.interests),
+        ("Skills", profile.skills),
+        ("Career goals", profile.career_goals),
+        ("Field of study", profile.field_of_study),
+        (
+            "Education level",
+            profile.get_education_level_display(),
+        ),
+        (
+            "Opportunity types",
+            profile.preferred_opportunity_types,
+        ),
+        (
+            "Preferred location",
+            profile.preferred_location,
+        ),
+    ]
+
+    formatted_sections = []
+
+    for label, value in sections:
+        if not value:
+            continue
+
+        if isinstance(value, (list, tuple, set)):
+            value = ", ".join(map(str, value))
+
+        formatted_sections.append(f"{label}: {value}")
+
+    return "\n".join(formatted_sections)
+
+
+SENSITIVE_TOPICS = {"menstrual", "hygiene"}
+
+
+def post_ai_processing_allowed(post):
+    """
+    Only non-anonymous, non-sensitive posts whose authors have
+    explicitly consented can be processed or recommended.
+    """
+
+    if getattr(post, "is_anonymous", False):
+        return False
+
+    if getattr(post, "topic", "") in SENSITIVE_TOPICS:
+        return False
+
+    try:
+        return bool(
+            post.author.intelligence_profile.allow_ai_post_processing
+        )
+    except (
+        UserIntelligenceProfile.DoesNotExist,
+        AttributeError,
+    ):
+        return False
+
+
+def get_opportunity_location_score(profile, opportunity):
+    """
+    Apply small ranking adjustments for location and remote
+    preferences without excluding otherwise relevant content.
+    """
+
+    score_adjustment = 0
+    reasons = []
+
+    preferred_location = normalize_intelligence_text(
+        getattr(profile, "preferred_location", "")
+    )
+
+    content_location = normalize_intelligence_text(
+        getattr(opportunity, "location", "")
+    )
+
+    if (
+        preferred_location
+        and content_location
+        and preferred_location in content_location
+    ):
+        score_adjustment += 8
+        reasons.append("Matches your preferred location")
+
+    remote_value = getattr(
+        opportunity,
+        "is_remote",
+        getattr(opportunity, "remote", None),
+    )
+
+    if remote_value is True and getattr(
+        profile,
+        "open_to_remote",
+        False,
+    ):
+        score_adjustment += 5
+        reasons.append("Remote opportunity matches your preferences")
+
+    elif remote_value is True and not getattr(
+        profile,
+        "open_to_remote",
+        False,
+    ):
+        score_adjustment -= 5
+
+    return score_adjustment, reasons
+
+
+# =========================================================
+# RECOMMENDATION FEEDBACK
+# =========================================================
+
+class RecommendationFeedbackView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        content_type = request.data.get("content_type")
+        object_id = request.data.get("object_id")
+        feedback = request.data.get("feedback")
+
+        allowed_types = {
+            "opportunity",
+            "event",
+            "post",
+        }
+
+        allowed_feedback = {
+            "relevant",
+            "not_interested",
+        }
+
+        if content_type not in allowed_types:
+            return Response(
+                {"detail": "Invalid recommendation content type."},
+                status=400,
+            )
+
+        if feedback not in allowed_feedback:
+            return Response(
+                {"detail": "Invalid feedback value."},
+                status=400,
+            )
+
+        try:
+            object_id = int(object_id)
+
+            if object_id <= 0:
+                raise ValueError
+
+        except (TypeError, ValueError):
+            return Response(
+                {"detail": "A valid content ID is required."},
+                status=400,
+            )
+
+        model_map = {
+            "opportunity": Opportunity,
+            "event": Event,
+            "post": Post,
+        }
+
+        content = model_map[content_type].objects.filter(
+            pk=object_id
+        ).first()
+
+        if not content:
+            return Response(
+                {"detail": "The recommended content could not be found."},
+                status=404,
+            )
+
+        if content_type == "post":
+            if content.author_id == request.user.id:
+                return Response(
+                    {
+                        "detail": (
+                            "You cannot rate your own post "
+                            "as a recommendation."
+                        )
+                    },
+                    status=400,
+                )
+
+            if not post_ai_processing_allowed(content):
+                return Response(
+                    {
+                        "detail": (
+                            "This post is not eligible "
+                            "for recommendations."
+                        )
+                    },
+                    status=404,
+                )
+
+        RecommendationFeedback.objects.update_or_create(
+            user=request.user,
+            content_type=content_type,
+            object_id=object_id,
+            defaults={
+                "feedback": feedback,
+            },
+        )
+
+        return Response({
+            "detail": "Feedback saved.",
+        })
+
+
+# =========================================================
+# RECOMMENDATIONS
+# =========================================================
+
+class OpportunityRecommendationsView(APIView):
+    """
+    Recommends opportunities, upcoming events and eligible posts.
+
+    Semantic similarity is used when OpenAI is configured.
+    Keyword matching remains available as a fallback.
+
+    Community posts are only considered when their authors
+    explicitly consent to external AI processing.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        profile, _ = UserIntelligenceProfile.objects.get_or_create(
+            user=request.user
+        )
+
+        has_preferences = any([
+            profile.interests,
+            profile.skills,
+            profile.career_goals,
+            profile.field_of_study,
+        ])
+
+        if not has_preferences:
+            return Response({
+                "profile_complete": False,
+                "message": (
+                    "Add your interests, skills or career goals "
+                    "to receive personalized recommendations."
+                ),
+                "recommendation": None,
+                "recommendations": [],
+                "discovery": [],
+                "posts": [],
+                "semantic_matching": False,
+            })
+
+        # Profile preferences are sent to OpenAI only when the member
+        # has explicitly opted into semantic AI matching. Keyword matching
+        # remains available without this consent or an API key.
+        profile_text = profile_embedding_text(profile)
+
+        query_vector = (
+            get_openai_embedding(profile_text)
+            if profile.allow_ai_matching and profile_text
+            else None
+        )
+
+        feedback = {
+            (item.content_type, item.object_id): item.feedback
+            for item in RecommendationFeedback.objects.filter(
+                user=request.user
+            )
+        }
+
+        candidates = []
+
+        def add_candidate(
+            kind,
+            obj,
+            title,
+            description,
+            extra="",
+            category="",
+        ):
+            content = " ".join([
+                str(title or ""),
+                str(description or ""),
+                str(extra or ""),
+                str(category or ""),
+            ])
+
+            previous_feedback = feedback.get(
+                (kind, obj.pk)
+            )
+
+            if previous_feedback == "not_interested":
+                return
+
+            keyword_score, reasons = score_intelligence_match(
+                profile,
+                title,
+                description,
+                extra,
+                category,
+            )
+
+            match_score = keyword_score
+            reasons = list(reasons)
+
+            if query_vector is not None:
+                vector = content_embedding(
+                    kind,
+                    obj,
+                    content,
+                )
+
+                if vector is not None:
+                    similarity = cosine_similarity(
+                        query_vector,
+                        vector,
+                    )
+
+                    semantic_score = round(
+                        max(0, min(100, similarity * 100))
+                    )
+
+                    # Combine semantic and keyword relevance.
+                    # This prevents a weak semantic result from
+                    # completely overriding a strong keyword match.
+                    match_score = round(
+                        semantic_score * 0.8
+                        + keyword_score * 0.2
+                    )
+
+                    if similarity >= 0.65:
+                        reasons.append("Strong semantic match")
+
+                    elif similarity >= 0.45:
+                        reasons.append("Related to your profile")
+
+                    elif keyword_score > 0:
+                        reasons.append("Matches your stated preferences")
+
+            if kind == "opportunity":
+                adjustment, location_reasons = (
+                    get_opportunity_location_score(
+                        profile,
+                        obj,
+                    )
+                )
+
+                match_score += adjustment
+                reasons.extend(location_reasons)
+
+            match_score = max(
+                0,
+                min(100, match_score),
+            )
+
+            if previous_feedback == "relevant":
+                match_score = min(
+                    100,
+                    match_score + 5,
+                )
+
+                reasons.append(
+                    "You previously marked this as relevant"
+                )
+
+            if not reasons:
+                reasons.append(
+                    "Suggested as something new to explore"
+                )
+
+            candidates.append({
+                "kind": kind,
+                "score": match_score,
+                "reasons": list(dict.fromkeys(reasons)),
+                "item": obj,
+            })
+
+        # -------------------------------------------------
+        # OPPORTUNITIES
+        # -------------------------------------------------
+
+        opportunities = Opportunity.objects.filter(
+            deadline__gte=timezone.localdate()
+        )
+
+        for opportunity in opportunities:
+            if (
+                profile.preferred_opportunity_types
+                and opportunity.type
+                not in profile.preferred_opportunity_types
+            ):
+                continue
+
+            add_candidate(
+                kind="opportunity",
+                obj=opportunity,
+                title=opportunity.title,
+                description=opportunity.description,
+                extra=opportunity.organisation,
+                category=opportunity.type,
+            )
+
+        # -------------------------------------------------
+        # UPCOMING EVENTS
+        # -------------------------------------------------
+
+        events = Event.objects.filter(
+            starts__gte=timezone.now()
+        )
+
+        for event in events:
+            add_candidate(
+                kind="event",
+                obj=event,
+                title=event.title,
+                description=event.description,
+                extra=event.venue,
+                category=getattr(event, "category", ""),
+            )
+
+        # -------------------------------------------------
+        # COMMUNITY POSTS
+        # -------------------------------------------------
+
+        posts = Post.objects.exclude(
+            author=request.user
+        ).exclude(
+            is_anonymous=True
+        ).exclude(
+            topic__in=SENSITIVE_TOPICS
+        ).select_related(
+            "author",
+            "author__intelligence_profile",
+        ).annotate(
+            me_too_count=Count("reactions", distinct=True),
+            comment_total=Count("comments", distinct=True),
+        )
+
+        for post in posts:
+            # Never externally process a member's post without consent.
+            if not post_ai_processing_allowed(post):
+                continue
+
+            add_candidate(
+                kind="post",
+                obj=post,
+                title=post.title,
+                description=post.body,
+                extra=post.topic,
+                category=post.topic,
+            )
+
+        # -------------------------------------------------
+        # SORT ALL CANDIDATES
+        # -------------------------------------------------
+
+        candidates.sort(
+            key=lambda item: (
+                item["score"],
+                item["item"].pk,
+            ),
+            reverse=True,
+        )
+
+        context = {
+            "request": request,
+        }
+
+        recommendations = []
+        discovery = []
+        recommended_posts = []
+
+        # -------------------------------------------------
+        # SERIALIZE RESULTS
+        # -------------------------------------------------
+
+        for candidate in candidates:
+            kind = candidate["kind"]
+            obj = candidate["item"]
+
+            if kind == "opportunity":
+                details = OpportunitySerializer(
+                    obj,
+                    context=context,
+                ).data
+
+            elif kind == "event":
+                details = EventSerializer(
+                    obj,
+                    context=context,
+                ).data
+
+            else:
+                details = PostSerializer(
+                    obj,
+                    context=context,
+                ).data
+
+            result = {
+                "kind": kind,
+                "match_score": candidate["score"],
+                "match_reasons": candidate["reasons"],
+                "details": details,
+            }
+
+            if kind == "post":
+                if candidate["score"] >= MIN_POST_MATCH_SCORE:
+                    recommended_posts.append(result)
+
+            elif candidate["score"] >= MIN_OPPORTUNITY_MATCH_SCORE:
+                recommendations.append(result)
+
+            else:
+                discovery.append(result)
+
+        # -------------------------------------------------
+        # RESPONSE
+        # -------------------------------------------------
+
+        best_match = (
+            recommendations[0]
+            if recommendations
+            else None
+        )
+
+        return Response({
+            "profile_complete": True,
+            "recommendation": best_match,
+            "recommendations": recommendations[:10],
+            "discovery": discovery[:10],
+            "posts": recommended_posts[:5],
+            "semantic_matching": query_vector is not None,
+        })
+
+
+# =========================================================
+# SHARES
+# =========================================================
 
 class ShareViewSet(viewsets.ModelViewSet):
     serializer_class = ShareSerializer
@@ -330,13 +1320,20 @@ class ShareViewSet(viewsets.ModelViewSet):
         )
 
 
+# =========================================================
+# SEARCH
+# =========================================================
+
 class SearchView(APIView):
     """Search stories, members, events, opportunities and shares."""
 
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
-        q = request.query_params.get("q", "").strip()[:100]
+        q = request.query_params.get(
+            "q",
+            "",
+        ).strip()[:100]
 
         empty = {
             "q": q,
@@ -350,7 +1347,9 @@ class SearchView(APIView):
         if len(q) < 2:
             return Response(empty)
 
-        ctx = {"request": request}
+        ctx = {
+            "request": request,
+        }
 
         posts = Post.objects.select_related("author").filter(
             Q(title__icontains=q) |
@@ -390,6 +1389,7 @@ class SearchView(APIView):
 
         return Response({
             "q": q,
+
             "posts": PostSerializer(
                 posts,
                 many=True,
@@ -398,16 +1398,16 @@ class SearchView(APIView):
 
             "members": [
                 {
-                    "username": u.username,
-                    "bio": u.profile.bio,
+                    "username": user.username,
+                    "bio": user.profile.bio,
                     "avatar": (
                         request.build_absolute_uri(
-                            u.profile.avatar.url
+                            user.profile.avatar.url
                         )
-                        if u.profile.avatar else None
+                        if user.profile.avatar else None
                     ),
                 }
-                for u in members
+                for user in members
             ],
 
             "events": EventSerializer(
@@ -429,6 +1429,10 @@ class SearchView(APIView):
             ).data,
         })
 
+
+# =========================================================
+# CYCLE TRACKER
+# =========================================================
 
 class CycleViewSet(viewsets.ModelViewSet):
     """Private cycle tracker. Members only access their own records."""
@@ -485,22 +1489,28 @@ class CycleViewSet(viewsets.ModelViewSet):
 
             if value in (None, ""):
                 obj.usual_length = None
+
             else:
                 try:
-                    n = int(value)
+                    number = int(value)
+
                 except (TypeError, ValueError):
                     return Response(
                         {"detail": "Choose a number of days."},
                         status=400
                     )
 
-                if not 21 <= n <= 35:
+                if not 21 <= number <= 35:
                     return Response(
-                        {"detail": "Choose a number between 21 and 35."},
+                        {
+                            "detail": (
+                                "Choose a number between 21 and 35."
+                            )
+                        },
                         status=400
                     )
 
-                obj.usual_length = n
+                obj.usual_length = number
 
             obj.save()
 
@@ -523,14 +1533,23 @@ class CycleViewSet(viewsets.ModelViewSet):
         return Response(status=204)
 
 
+# =========================================================
+# GENERAL UTILITIES
+# =========================================================
+
 def whole_number(value, low, high):
     try:
-        n = int(value)
+        number = int(value)
+
     except (TypeError, ValueError):
         return None
 
-    return n if low <= n <= high else None
+    return number if low <= number <= high else None
 
+
+# =========================================================
+# DONATION CAMPAIGN
+# =========================================================
 
 class DonationCampaignView(APIView):
     """Public information about the active donation campaign."""
@@ -556,6 +1575,10 @@ class DonationCampaignView(APIView):
 
         return Response(serializer.data)
 
+
+# =========================================================
+# EVENTS
+# =========================================================
 
 class EventViewSet(viewsets.ReadOnlyModelViewSet):
     """Upcoming events and events from the previous seven days."""
@@ -632,16 +1655,26 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
                 amount=event.ticket_price * qty,
             )
 
-        ctx = {"request": request}
+        ctx = {
+            "request": request,
+        }
 
         return Response({
-            "booking": TicketSerializer(booking).data,
+            "booking": TicketSerializer(
+                booking
+            ).data,
+
             "event": EventSerializer(
                 event,
                 context=ctx
             ).data,
+
         }, status=201)
 
+
+# =========================================================
+# MEMBER TICKETS
+# =========================================================
 
 class MyTicketsView(generics.ListAPIView):
     """A member can only see their own ticket bookings."""
@@ -654,6 +1687,10 @@ class MyTicketsView(generics.ListAPIView):
             user=self.request.user
         ).select_related("event")
 
+
+# =========================================================
+# PASSWORD RESET
+# =========================================================
 
 class PasswordResetRequestView(APIView):
     """Uses the same response whether or not an account exists."""
@@ -700,6 +1737,7 @@ class PasswordResetRequestView(APIView):
                     settings.DEFAULT_FROM_EMAIL,
                     [user.email],
                 )
+
             except OSError:
                 pass
 
@@ -734,7 +1772,9 @@ class PasswordResetConfirmView(APIView):
         ):
             user = None
 
-        token = str(request.data.get("token", ""))
+        token = str(
+            request.data.get("token", "")
+        )
 
         if not user or not default_token_generator.check_token(
             user,
@@ -767,6 +1807,10 @@ class PasswordResetConfirmView(APIView):
         })
 
 
+# =========================================================
+# PUBLIC MEMBER PROFILE
+# =========================================================
+
 class PublicProfileView(APIView):
     """Only public stories and shares appear on a member's page."""
 
@@ -789,7 +1833,9 @@ class PublicProfileView(APIView):
                 status=404
             )
 
-        ctx = {"request": request}
+        ctx = {
+            "request": request,
+        }
 
         posts = Post.objects.filter(
             author=user,
@@ -829,6 +1875,10 @@ class PublicProfileView(APIView):
             ),
         })
 
+
+# =========================================================
+# AWARENESS ARTICLES
+# =========================================================
 
 class AwarenessViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = AwarenessSerializer

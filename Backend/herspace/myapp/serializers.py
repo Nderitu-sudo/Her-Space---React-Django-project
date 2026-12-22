@@ -5,6 +5,9 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from .models import (
     Profile,
+    UserIntelligenceProfile,
+    IntelligenceEmbedding,
+    RecommendationFeedback,
     Post,
     Comment,
     ContactMessage,
@@ -27,12 +30,17 @@ from datetime import timedelta
 from django.utils import timezone
 
 
+# =========================================================
+# REGISTRATION AND AUTHENTICATION
+# =========================================================
+
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
+
     is_public = serializers.BooleanField(
         required=False,
         default=True,
-        write_only=True
+        write_only=True,
     )
 
     class Meta:
@@ -48,8 +56,14 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         is_public = validated_data.pop("is_public", True)
+
         user = User.objects.create_user(**validated_data)
-        Profile.objects.create(user=user, is_public=is_public)
+
+        Profile.objects.create(
+            user=user,
+            is_public=is_public,
+        )
+
         return user
 
 
@@ -65,10 +79,15 @@ class EmailTokenSerializer(TokenObtainPairSerializer):
             attrs["username"] = user.username
 
         data = super().validate(attrs)
+
         data["username"] = self.user.username
 
         return data
 
+
+# =========================================================
+# SHARED AUTHOR HELPERS
+# =========================================================
 
 def display_author(obj):
     """Never expose the identity of an anonymous author."""
@@ -104,6 +123,10 @@ def display_author_avatar(obj, serializer):
         return None
 
 
+# =========================================================
+# POSTS
+# =========================================================
+
 class PostSerializer(serializers.ModelSerializer):
     author = serializers.SerializerMethodField()
     is_mine = serializers.SerializerMethodField()
@@ -114,6 +137,7 @@ class PostSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Post
+
         fields = (
             "id",
             "title",
@@ -128,6 +152,7 @@ class PostSerializer(serializers.ModelSerializer):
             "comment_count",
             "i_reacted",
         )
+
         read_only_fields = ("id", "created")
 
     def get_author_avatar(self, obj):
@@ -141,10 +166,12 @@ class PostSerializer(serializers.ModelSerializer):
 
     def get_me_too(self, obj):
         n = getattr(obj, "me_too_count", None)
+
         return n if n is not None else obj.reactions.count()
 
     def get_comment_count(self, obj):
         n = getattr(obj, "comment_total", None)
+
         return n if n is not None else obj.comments.count()
 
     def get_i_reacted(self, obj):
@@ -156,6 +183,10 @@ class PostSerializer(serializers.ModelSerializer):
         return obj.reactions.filter(user=request.user).exists()
 
 
+# =========================================================
+# COMMENTS
+# =========================================================
+
 class CommentSerializer(serializers.ModelSerializer):
     author = serializers.SerializerMethodField()
     is_mine = serializers.SerializerMethodField()
@@ -163,6 +194,7 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comment
+
         fields = (
             "id",
             "body",
@@ -172,6 +204,7 @@ class CommentSerializer(serializers.ModelSerializer):
             "author_avatar",
             "is_mine",
         )
+
         read_only_fields = ("id", "created")
 
     def get_author(self, obj):
@@ -184,15 +217,30 @@ class CommentSerializer(serializers.ModelSerializer):
         return is_mine(self, obj)
 
 
+# =========================================================
+# CONTACT
+# =========================================================
+
 class ContactSerializer(serializers.ModelSerializer):
     class Meta:
         model = ContactMessage
-        fields = ("name", "email", "subject", "message")
 
+        fields = (
+            "name",
+            "email",
+            "subject",
+            "message",
+        )
+
+
+# =========================================================
+# OPPORTUNITIES
+# =========================================================
 
 class OpportunitySerializer(serializers.ModelSerializer):
     class Meta:
         model = Opportunity
+
         fields = (
             "id",
             "title",
@@ -205,12 +253,20 @@ class OpportunitySerializer(serializers.ModelSerializer):
         )
 
 
+# =========================================================
+# IMAGE PROCESSING
+# =========================================================
+
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 
 def clean_image(upload):
-    """Re-save the photo as JPEG, removing GPS and camera metadata."""
+    """
+    Re-save the photo as JPEG, removing GPS and camera metadata.
+    """
+
     img = Image.open(upload)
+
     img = ImageOps.exif_transpose(img)
     img.thumbnail((1600, 1600))
 
@@ -218,30 +274,51 @@ def clean_image(upload):
         img.mode == "P" and "transparency" in img.info
     ):
         img = img.convert("RGBA")
+
         background = Image.new("RGB", img.size, "white")
-        background.paste(img, mask=img.split()[-1])
+
+        background.paste(
+            img,
+            mask=img.split()[-1],
+        )
+
         img = background
+
     else:
         img = img.convert("RGB")
 
     buf = io.BytesIO()
-    img.save(buf, format="JPEG", quality=85)
+
+    img.save(
+        buf,
+        format="JPEG",
+        quality=85,
+    )
 
     return ContentFile(
         buf.getvalue(),
-        name=f"{uuid.uuid4().hex}.jpg"
+        name=f"{uuid.uuid4().hex}.jpg",
     )
 
+
+# =========================================================
+# PROFILE
+# =========================================================
 
 class ProfileSerializer(serializers.ModelSerializer):
     avatar = serializers.ImageField(
         required=False,
-        allow_null=True
+        allow_null=True,
     )
 
     class Meta:
         model = Profile
-        fields = ("bio", "avatar", "is_public")
+
+        fields = (
+            "bio",
+            "avatar",
+            "is_public",
+        )
 
     def validate_avatar(self, f):
         if f is None:
@@ -254,11 +331,16 @@ class ProfileSerializer(serializers.ModelSerializer):
 
         try:
             return clean_image(f)
+
         except Exception:
             raise serializers.ValidationError(
                 "We couldn't read that image. Try a JPG, PNG or WebP."
             )
 
+
+# =========================================================
+# SHARES
+# =========================================================
 
 class ShareSerializer(serializers.ModelSerializer):
     author = serializers.SerializerMethodField()
@@ -268,11 +350,12 @@ class ShareSerializer(serializers.ModelSerializer):
 
     image = serializers.ImageField(
         required=False,
-        allow_null=True
+        allow_null=True,
     )
 
     class Meta:
         model = Share
+
         fields = (
             "id",
             "share_type",
@@ -290,6 +373,7 @@ class ShareSerializer(serializers.ModelSerializer):
             "likes",
             "i_liked",
         )
+
         read_only_fields = (
             "id",
             "created",
@@ -310,6 +394,7 @@ class ShareSerializer(serializers.ModelSerializer):
 
         try:
             return clean_image(f)
+
         except Exception:
             raise serializers.ValidationError(
                 "We couldn't read that image. Try a JPG, PNG or WebP."
@@ -320,22 +405,22 @@ class ShareSerializer(serializers.ModelSerializer):
 
         share_type = attrs.get(
             "share_type",
-            instance.share_type if instance else "photo"
+            instance.share_type if instance else "photo",
         )
 
         image = attrs.get(
             "image",
-            instance.image if instance else None
+            instance.image if instance else None,
         )
 
         title = attrs.get(
             "title",
-            instance.title if instance else ""
+            instance.title if instance else "",
         )
 
         external_url = attrs.get(
             "external_url",
-            instance.external_url if instance else ""
+            instance.external_url if instance else "",
         )
 
         if share_type == "photo":
@@ -343,15 +428,20 @@ class ShareSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     "image": "Please choose a photo to share."
                 })
+
         else:
             if not title or not title.strip():
                 raise serializers.ValidationError({
-                    "title": "Please enter the title of what you're sharing."
+                    "title": (
+                        "Please enter the title of what you're sharing."
+                    )
                 })
 
             if not external_url:
                 raise serializers.ValidationError({
-                    "external_url": "Please provide a link to the content."
+                    "external_url": (
+                        "Please provide a link to the content."
+                    )
                 })
 
         return attrs
@@ -364,6 +454,7 @@ class ShareSerializer(serializers.ModelSerializer):
 
     def get_likes(self, obj):
         n = getattr(obj, "like_count", None)
+
         return n if n is not None else obj.likes.count()
 
     def get_i_liked(self, obj):
@@ -375,9 +466,14 @@ class ShareSerializer(serializers.ModelSerializer):
         return obj.likes.filter(user=request.user).exists()
 
 
+# =========================================================
+# CYCLE TRACKING
+# =========================================================
+
 class CycleEntrySerializer(serializers.ModelSerializer):
     class Meta:
         model = CycleEntry
+
         fields = (
             "id",
             "date",
@@ -386,6 +482,7 @@ class CycleEntrySerializer(serializers.ModelSerializer):
             "mood",
             "symptoms",
         )
+
         read_only_fields = ("id",)
 
     def validate_date(self, value):
@@ -393,6 +490,7 @@ class CycleEntrySerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 "You can’t log a day that far ahead."
             )
+
         return value
 
     def validate(self, attrs):
@@ -402,13 +500,19 @@ class CycleEntrySerializer(serializers.ModelSerializer):
         return attrs
 
 
+# =========================================================
+# EVENTS
+# =========================================================
+
 class EventSerializer(serializers.ModelSerializer):
     is_internal = serializers.BooleanField(read_only=True)
+
     tickets_left = serializers.SerializerMethodField()
     raised = serializers.SerializerMethodField()
 
     class Meta:
         model = Event
+
         fields = (
             "id",
             "title",
@@ -433,12 +537,17 @@ class EventSerializer(serializers.ModelSerializer):
         return obj.raised()
 
 
+# =========================================================
+# DONATION CAMPAIGN
+# =========================================================
+
 class DonationCampaignSerializer(serializers.ModelSerializer):
     raised = serializers.SerializerMethodField()
     progress = serializers.SerializerMethodField()
 
     class Meta:
         model = DonationCampaign
+
         fields = (
             "id",
             "title",
@@ -457,23 +566,28 @@ class DonationCampaignSerializer(serializers.ModelSerializer):
 
         return min(
             round((obj.raised() / obj.goal) * 100),
-            100
+            100,
         )
 
+
+# =========================================================
+# TICKETS
+# =========================================================
 
 class TicketSerializer(serializers.ModelSerializer):
     event_title = serializers.CharField(
         source="event.title",
-        read_only=True
+        read_only=True,
     )
 
     event_starts = serializers.DateTimeField(
         source="event.starts",
-        read_only=True
+        read_only=True,
     )
 
     class Meta:
         model = TicketBooking
+
         fields = (
             "id",
             "event",
@@ -485,6 +599,10 @@ class TicketSerializer(serializers.ModelSerializer):
             "created",
         )
 
+
+# =========================================================
+# AWARENESS ARTICLES
+# =========================================================
 
 def _paragraphs(text):
     return [
@@ -510,6 +628,7 @@ class AwarenessSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AwarenessArticle
+
         fields = (
             "slug",
             "title",
@@ -537,6 +656,7 @@ class AwarenessSerializer(serializers.ModelSerializer):
 
         for line in _lines(obj.sources):
             name, _, url = line.partition("|")
+
             url = url.strip()
 
             if url.startswith(("http://", "https://")):
@@ -548,3 +668,81 @@ class AwarenessSerializer(serializers.ModelSerializer):
         return out
 
 
+# =========================================================
+# HER SPACE INTELLIGENCE PROFILE
+# =========================================================
+
+class UserIntelligenceProfileSerializer(serializers.ModelSerializer):
+
+    interests = serializers.ListField(
+        child=serializers.CharField(max_length=100),
+        required=False,
+    )
+
+    skills = serializers.ListField(
+        child=serializers.CharField(max_length=100),
+        required=False,
+    )
+
+    career_goals = serializers.ListField(
+        child=serializers.CharField(max_length=150),
+        required=False,
+    )
+
+    preferred_opportunity_types = serializers.ListField(
+        child=serializers.ChoiceField(
+            choices=[
+                ("training", "Training"),
+                ("scholarship", "Scholarship"),
+                ("programme", "Programme"),
+            ]
+        ),
+        required=False,
+    )
+
+    class Meta:
+        model = UserIntelligenceProfile
+
+        fields = (
+            "education_level",
+            "field_of_study",
+            "interests",
+            "skills",
+            "career_goals",
+            "preferred_opportunity_types",
+            "preferred_location",
+            "open_to_remote",
+            "activity_personalization",
+            "allow_ai_matching",
+            "allow_ai_post_processing",
+            "updated_at",
+        )
+
+        read_only_fields = ("updated_at",)
+
+    def validate_interests(self, value):
+        return list(
+            dict.fromkeys(
+                item.strip()
+                for item in value
+                if item.strip()
+            )
+        )
+
+    def validate_skills(self, value):
+        return list(
+            dict.fromkeys(
+                item.strip()
+                for item in value
+                if item.strip()
+            )
+        )
+
+    def validate_career_goals(self, value):
+        return list(
+            dict.fromkeys(
+                item.strip()
+                for item in value
+                if item.strip()
+            )
+        )

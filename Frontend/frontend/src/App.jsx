@@ -98,6 +98,7 @@ function Layout() {
       <NavLink className={cls} to="/about" onClick={closeMenu}>About</NavLink>
       <NavLink className={cls} to="/posts" onClick={closeMenu}>Posts</NavLink>
       <NavLink className={cls} to="/learn" onClick={closeMenu}>Learn</NavLink>
+      
 
       {/* EXPLORE DROPDOWN */}
       <div className={`explore-nav ${exploreOpen ? "explore-open" : ""}`}>
@@ -132,6 +133,8 @@ function Layout() {
           </div>
         )}
       </div>
+
+      
 
       <NavLink className={cls} to="/share" onClick={closeMenu}>Share</NavLink>
 
