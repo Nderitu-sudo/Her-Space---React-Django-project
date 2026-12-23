@@ -37,6 +37,8 @@ import AdminPosts from "./admin/AdminPosts.jsx";
 import AdminMembers from "./admin/AdminMembers.jsx";
 import AdminReports from "./admin/AdminReports.jsx";
 import AdminComments from "./admin/AdminComments.jsx";
+import VerifyEmail from "./pages/VerifyEmail.jsx";
+import VerifyLogin from "./pages/VerifyLogin.jsx";
 
 
 
@@ -347,6 +349,8 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/verify-login" element={<VerifyLogin />} />
         <Route path="/login" element={<Login />} />
         <Route path="/posts" element={<Posts />} />
         <Route path="/events" element={<Events />} />

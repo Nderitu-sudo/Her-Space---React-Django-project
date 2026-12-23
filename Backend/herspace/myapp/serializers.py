@@ -1,7 +1,6 @@
 
 from django.contrib.auth.models import User
 from rest_framework import serializers
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from .models import (
     Profile,
@@ -35,7 +34,10 @@ from django.utils import timezone
 # =========================================================
 
 class RegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=8)
+    password = serializers.CharField(
+        write_only=True,
+        min_length=8,
+    )
 
     is_public = serializers.BooleanField(
         required=False,
@@ -57,7 +59,10 @@ class RegisterSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         is_public = validated_data.pop("is_public", True)
 
-        user = User.objects.create_user(**validated_data)
+        user = User.objects.create_user(
+            **validated_data,
+            is_active=False,
+        )
 
         Profile.objects.create(
             user=user,
@@ -67,22 +72,39 @@ class RegisterSerializer(serializers.ModelSerializer):
         return user
 
 
-class EmailTokenSerializer(TokenObtainPairSerializer):
-    """Allows members to log in using their email address."""
+class EmailTokenSerializer(serializers.Serializer):
+    """
+    Validates email and password without issuing JWT tokens.
+    JWT tokens are issued only after login OTP verification.
+    """
+
+    username = serializers.EmailField()
+
+    password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
 
     def validate(self, attrs):
+        email = attrs["username"].strip()
+        password = attrs["password"]
+
         user = User.objects.filter(
-            email__iexact=attrs["username"]
+            email__iexact=email
         ).first()
 
-        if user:
-            attrs["username"] = user.username
+        if not user or not user.check_password(password):
+            raise serializers.ValidationError(
+                "Invalid email or password."
+            )
 
-        data = super().validate(attrs)
+        if not user.is_active:
+            raise serializers.ValidationError(
+                "This account is inactive or has not been verified."
+            )
 
-        data["username"] = self.user.username
-
-        return data
+        attrs["user"] = user
+        return attrs
 
 
 # =========================================================
@@ -166,12 +188,10 @@ class PostSerializer(serializers.ModelSerializer):
 
     def get_me_too(self, obj):
         n = getattr(obj, "me_too_count", None)
-
         return n if n is not None else obj.reactions.count()
 
     def get_comment_count(self, obj):
         n = getattr(obj, "comment_total", None)
-
         return n if n is not None else obj.comments.count()
 
     def get_i_reacted(self, obj):
@@ -454,7 +474,6 @@ class ShareSerializer(serializers.ModelSerializer):
 
     def get_likes(self, obj):
         n = getattr(obj, "like_count", None)
-
         return n if n is not None else obj.likes.count()
 
     def get_i_liked(self, obj):
@@ -506,7 +525,6 @@ class CycleEntrySerializer(serializers.ModelSerializer):
 
 class EventSerializer(serializers.ModelSerializer):
     is_internal = serializers.BooleanField(read_only=True)
-
     tickets_left = serializers.SerializerMethodField()
     raised = serializers.SerializerMethodField()
 
@@ -656,7 +674,6 @@ class AwarenessSerializer(serializers.ModelSerializer):
 
         for line in _lines(obj.sources):
             name, _, url = line.partition("|")
-
             url = url.strip()
 
             if url.startswith(("http://", "https://")):

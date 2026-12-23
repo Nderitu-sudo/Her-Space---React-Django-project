@@ -1,69 +1,77 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import PasswordField from "./PasswordField.jsx";
 import "../auth.css";
 import { api, errorText } from "../api.js";
 
 export default function Login() {
   const nav = useNavigate();
+  const location = useLocation();
 
   const [form, setForm] = useState({
-    email: "",
+    email: location.state?.email || "",
     password: ""
   });
 
   const [error, setError] = useState("");
+  const [message, setMessage] = useState(
+    location.state?.message || ""
+  );
+  const [loading, setLoading] = useState(false);
 
-  const change = (e) =>
+  const change = (e) => {
     setForm({
       ...form,
       [e.target.name]: e.target.value
     });
+  };
 
   const submit = async (e) => {
     e.preventDefault();
+
     setError("");
+    setMessage("");
+    setLoading(true);
 
     try {
-      // Log in the user
       const data = await api("/token/", {
         method: "POST",
         body: {
-          username: form.email,
+          username: form.email.trim(),
           password: form.password
         }
       });
 
-      // Save authentication tokens
-      localStorage.setItem("access", data.access);
-      localStorage.setItem("refresh", data.refresh);
-      localStorage.setItem("username", data.username);
+      // Do not store JWT tokens here.
+      // The backend must send an OTP first.
+      if (data.requires_otp) {
+        nav("/verify-login", {
+          state: {
+            email: data.email || form.email.trim()
+          }
+        });
 
-      // Check whether the logged-in user is an administrator
-      try {
-        await api("/admin/me/", { auth: true });
-        nav("/admin");
-      } catch (adminError) {
-        if (adminError.status === 403) {
-          nav("/posts");
-        } else {
-          throw adminError;
-        }
+        return;
       }
+
+      setError(
+        "Login verification was not started. Please try again."
+      );
 
     } catch (err) {
       setError(
         err && err.detail
-          ? "That email and password don’t match."
+          ? err.detail
           : errorText(err)
       );
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <main className="auth login-page">
-
       <section className="auth-side">
         <span className="auth-eyebrow">
           ♡ YOUR SPACE IS WAITING
@@ -83,6 +91,7 @@ export default function Login() {
         <div className="register-benefits">
           <div className="benefit">
             <span className="benefit-icon">♡</span>
+
             <div>
               <h3>Stay connected</h3>
               <p>
@@ -94,6 +103,7 @@ export default function Login() {
 
           <div className="benefit">
             <span className="benefit-icon">✿</span>
+
             <div>
               <h3>Your voice still matters</h3>
               <p>
@@ -117,6 +127,12 @@ export default function Login() {
             We're glad you're back. Enter your details below.
           </p>
         </div>
+
+        {message && (
+          <p className="success" role="status">
+            {message}
+          </p>
+        )}
 
         <div className="form-group">
           <label htmlFor="e">Email address</label>
@@ -160,9 +176,11 @@ export default function Login() {
         <button
           className="btn"
           type="submit"
+          disabled={loading}
           style={{ marginTop: 20 }}
         >
-          Log in <span>→</span>
+          {loading ? "Checking details..." : "Log in"}
+          {!loading && <span> →</span>}
         </button>
 
         <p className="auth-alt">

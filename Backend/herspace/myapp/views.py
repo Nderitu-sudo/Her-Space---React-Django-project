@@ -1,8 +1,10 @@
 
 from datetime import timedelta
 import hashlib
+import hmac
 import math
 import re
+import secrets
 
 import requests
 
@@ -24,10 +26,12 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.throttling import AnonRateThrottle
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import (
     Profile,
+    EmailOTP,
+    LoginOTP,
     UserIntelligenceProfile,
     Post,
     Reaction,
@@ -43,6 +47,7 @@ from .models import (
     AwarenessArticle,
     IntelligenceEmbedding,
     RecommendationFeedback,
+
 )
 
 from .serializers import (
@@ -64,18 +69,507 @@ from .serializers import (
 
 
 # =========================================================
-# REGISTRATION AND AUTHENTICATION
+# REGISTRATION AND EMAIL OTP VERIFICATION
 # =========================================================
+
+OTP_EXPIRY_MINUTES = 10
+OTP_RESEND_SECONDS = 60
+OTP_MAX_ATTEMPTS = 5
+
+
+def hash_email_otp(user, code):
+    """Hash an OTP using Django's secret key."""
+
+    message = f"{user.pk}:{code}".encode("utf-8")
+
+    return hmac.new(
+        settings.SECRET_KEY.encode("utf-8"),
+        message,
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def send_email_otp(user):
+    """Generate, store and send a six-digit verification code."""
+
+    code = str(secrets.randbelow(1000000)).zfill(6)
+    now = timezone.now()
+
+    EmailOTP.objects.update_or_create(
+        user=user,
+        defaults={
+            "code_hash": hash_email_otp(user, code),
+            "expires_at": now + timedelta(
+                minutes=OTP_EXPIRY_MINUTES
+            ),
+            "sent_at": now,
+            "attempts": 0,
+        },
+    )
+
+
+    send_mail(
+        subject="Verify your Her Space account",
+        message=(
+            f"Hello {user.username},\n\n"
+            f"Your Her Space verification code is: {code}\n\n"
+            f"This code expires in {OTP_EXPIRY_MINUTES} minutes.\n\n"
+            "Do not share this code with anyone.\n\n"
+            "If you did not create this account, ignore this email."
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+        fail_silently=False,
+    )
+
+def send_login_otp(user):
+    """Generate, store and email a separate login verification code."""
+
+    code = str(secrets.randbelow(1000000)).zfill(6)
+    now = timezone.now()
+
+    LoginOTP.objects.update_or_create(
+        user=user,
+        defaults={
+            "code_hash": hash_email_otp(user, code),
+            "expires_at": now + timedelta(minutes=OTP_EXPIRY_MINUTES),
+            "sent_at": now,
+            "attempts": 0,
+        },
+    )
+
+    try:
+        send_mail(
+            subject="Your Her Space login code",
+            message=(
+                f"Hello {user.username},\n\n"
+                f"Your Her Space login verification code is: {code}\n\n"
+                f"This code expires in {OTP_EXPIRY_MINUTES} minutes.\n\n"
+                "Do not share this code with anyone. "
+                "If you did not try to log in, you can ignore this email."
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+            fail_silently=False,
+        )
+    except Exception:
+        LoginOTP.objects.filter(user=user).delete()
+        raise
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [AnonRateThrottle]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = serializer.save()
+
+        user.is_active = False
+        user.save(update_fields=["is_active"])
+
+        try:
+            send_email_otp(user)
+
+        except Exception:
+            return Response(
+                {
+                    "detail": (
+                        "Your account was created, but we could not "
+                        "send your verification email. Please request "
+                        "a new code."
+                    ),
+                    "email": user.email,
+                    "requires_verification": True,
+                },
+                status=503,
+            )
+
+        return Response(
+            {
+                "detail": (
+                    "Account created. Check your email "
+                    "for your verification code."
+                ),
+                "email": user.email,
+                "requires_verification": True,
+            },
+            status=201,
+        )
 
 
-class LoginView(TokenObtainPairView):
-    serializer_class = EmailTokenSerializer
+class VerifyEmailView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [AnonRateThrottle]
+
+    def post(self, request):
+        email = str(
+            request.data.get("email", "")
+        ).strip()
+
+        code = str(
+            request.data.get("code", "")
+        ).strip()
+
+        if not email or not re.fullmatch(r"\d{6}", code):
+            return Response(
+                {
+                    "detail": (
+                        "Enter your email and valid six-digit code."
+                    )
+                },
+                status=400,
+            )
+
+        user = User.objects.filter(
+            email__iexact=email,
+            is_active=False,
+        ).first()
+
+        if not user:
+            return Response(
+                {"detail": "Invalid or expired verification code."},
+                status=400,
+            )
+
+        try:
+            otp = EmailOTP.objects.get(user=user)
+
+        except EmailOTP.DoesNotExist:
+            return Response(
+                {"detail": "Invalid or expired verification code."},
+                status=400,
+            )
+
+        if timezone.now() >= otp.expires_at:
+            otp.delete()
+
+            return Response(
+                {
+                    "detail": (
+                        "Your verification code has expired. "
+                        "Please request a new one."
+                    )
+                },
+                status=400,
+            )
+
+        if otp.attempts >= OTP_MAX_ATTEMPTS:
+            return Response(
+                {
+                    "detail": (
+                        "Too many incorrect attempts. "
+                        "Please request a new verification code."
+                    )
+                },
+                status=429,
+            )
+
+        otp.attempts += 1
+        otp.save(update_fields=["attempts"])
+
+        submitted_hash = hash_email_otp(user, code)
+
+        if not hmac.compare_digest(
+            otp.code_hash,
+            submitted_hash,
+        ):
+            return Response(
+                {"detail": "Incorrect verification code."},
+                status=400,
+            )
+
+        user.is_active = True
+        user.save(update_fields=["is_active"])
+
+        otp.delete()
+
+        return Response(
+            {
+                "detail": (
+                    "Email verified successfully. "
+                    "You can now log in."
+                ),
+                "verified": True,
+            },
+            status=200,
+        )
 
 
+class ResendOTPView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [AnonRateThrottle]
+
+    def post(self, request):
+        email = str(
+            request.data.get("email", "")
+        ).strip()
+
+        generic_response = {
+            "detail": (
+                "If an unverified account uses that email, "
+                "a verification code will be sent."
+            )
+        }
+
+        if not email:
+            return Response(generic_response, status=200)
+
+        user = User.objects.filter(
+            email__iexact=email,
+            is_active=False,
+        ).first()
+
+        if not user:
+            return Response(generic_response, status=200)
+
+        otp = EmailOTP.objects.filter(user=user).first()
+
+        if otp:
+            seconds_since_sent = (
+                timezone.now() - otp.sent_at
+            ).total_seconds()
+
+            if seconds_since_sent < OTP_RESEND_SECONDS:
+                return Response(
+                    {
+                        "detail": (
+                            "Please wait before requesting "
+                            "another verification code."
+                        ),
+                        "retry_after": max(
+                            1,
+                            int(
+                                OTP_RESEND_SECONDS
+                                - seconds_since_sent
+                            ),
+                        ),
+                    },
+                    status=429,
+                )
+
+        try:
+            send_email_otp(user)
+
+        except Exception:
+            return Response(
+                {
+                    "detail": (
+                        "We could not send a new code. "
+                        "Please try again later."
+                    )
+                },
+                status=503,
+            )
+
+        return Response(generic_response, status=200)
+
+
+class LoginView(APIView):
+    """
+    Validate email and password, then require an email OTP.
+    JWT tokens are not issued at this stage.
+    """
+
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [AnonRateThrottle]
+
+    def post(self, request):
+        serializer = EmailTokenSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = serializer.validated_data["user"]
+
+        existing_otp = LoginOTP.objects.filter(user=user).first()
+
+        # Enforce the resend cooldown even if the user repeats login.
+        if existing_otp:
+            seconds_since_sent = (
+                timezone.now() - existing_otp.sent_at
+            ).total_seconds()
+
+            if seconds_since_sent < OTP_RESEND_SECONDS:
+                return Response({
+                    "detail": (
+                        "A login verification code has already been sent. "
+                        "Please check your email."
+                    ),
+                    "requires_otp": True,
+                    "email": user.email,
+                    "retry_after": max(
+                        1,
+                        int(OTP_RESEND_SECONDS - seconds_since_sent),
+                    ),
+                })
+
+        try:
+            send_login_otp(user)
+
+        except Exception:
+            return Response(
+                {
+                    "detail": (
+                        "We could not send your login verification code. "
+                        "Please try again."
+                    )
+                },
+                status=503,
+            )
+
+        return Response({
+            "detail": "A login verification code has been sent to your email.",
+            "requires_otp": True,
+            "email": user.email,
+        })
+
+class VerifyLoginOTPView(APIView):
+    """
+    Verify the login OTP and issue JWT tokens only after success.
+    """
+
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [AnonRateThrottle]
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip()
+        code = str(request.data.get("code", "")).strip()
+
+        if not email or not re.fullmatch(r"\d{6}", code):
+            return Response(
+                {"detail": "Enter your email and valid six-digit code."},
+                status=400,
+            )
+
+        user = User.objects.filter(
+            email__iexact=email,
+            is_active=True,
+        ).first()
+
+        if not user:
+            return Response(
+                {"detail": "Invalid or expired login code."},
+                status=400,
+            )
+
+        try:
+            otp = LoginOTP.objects.get(user=user)
+        except LoginOTP.DoesNotExist:
+            return Response(
+                {"detail": "Invalid or expired login code."},
+                status=400,
+            )
+
+        if timezone.now() >= otp.expires_at:
+            otp.delete()
+            return Response(
+                {
+                    "detail": (
+                        "Your login code has expired. "
+                        "Please log in again to request another."
+                    )
+                },
+                status=400,
+            )
+
+        if otp.attempts >= OTP_MAX_ATTEMPTS:
+            return Response(
+                {
+                    "detail": (
+                        "Too many incorrect attempts. "
+                        "Please request a new login code."
+                    )
+                },
+                status=429,
+            )
+
+        otp.attempts += 1
+        otp.save(update_fields=["attempts"])
+
+        submitted_hash = hash_email_otp(user, code)
+
+        if not hmac.compare_digest(otp.code_hash, submitted_hash):
+            return Response(
+                {"detail": "Incorrect login code."},
+                status=400,
+            )
+
+        # The OTP is valid. Remove it before issuing authentication tokens.
+        otp.delete()
+
+        refresh = RefreshToken.for_user(user)
+
+        return Response({
+            "detail": "Login successful.",
+            "refresh": str(refresh),
+            "access": str(refresh.access_token),
+            "username": user.username,
+        })
+
+
+class ResendLoginOTPView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [AnonRateThrottle]
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip()
+
+        generic_response = {
+            "detail": (
+                "If an eligible account uses that email, "
+                "a login verification code will be sent."
+            )
+        }
+
+        if not email:
+            return Response(generic_response, status=200)
+
+        user = User.objects.filter(
+            email__iexact=email,
+            is_active=True,
+        ).first()
+
+        if not user:
+            return Response(generic_response, status=200)
+
+        otp = LoginOTP.objects.filter(user=user).first()
+
+        if otp:
+            seconds_since_sent = (
+                timezone.now() - otp.sent_at
+            ).total_seconds()
+
+            if seconds_since_sent < OTP_RESEND_SECONDS:
+                return Response(
+                    {
+                        "detail": (
+                            "Please wait before requesting "
+                            "another login code."
+                        ),
+                        "retry_after": max(
+                            1,
+                            int(OTP_RESEND_SECONDS - seconds_since_sent),
+                        ),
+                    },
+                    status=429,
+                )
+
+        try:
+            send_login_otp(user)
+
+        except Exception:
+            return Response(
+                {
+                    "detail": (
+                        "We could not send a new login code. "
+                        "Please try again later."
+                    )
+                },
+                status=503,
+            )
+
+        return Response(generic_response, status=200)
 # =========================================================
 # MEMBER PROFILE
 # =========================================================
@@ -153,8 +647,6 @@ class UserIntelligenceProfileView(APIView):
         serializer.is_valid(raise_exception=True)
         profile = serializer.save()
 
-        # If a member withdraws consent, remove previously stored
-        # embeddings for their posts so they are not retained for matching.
         if not profile.allow_ai_post_processing:
             IntelligenceEmbedding.objects.filter(
                 content_type="post",
@@ -537,12 +1029,7 @@ def score_post_match(profile, post):
 # =========================================================
 
 def get_openai_embedding(text):
-    """
-    Obtain an embedding from OpenAI.
-
-    The API key is read from Django settings.
-    It must never be exposed to the React frontend.
-    """
+    """Obtain an embedding from OpenAI."""
 
     api_key = getattr(settings, "OPENAI_API_KEY", "")
 
@@ -625,10 +1112,7 @@ def cosine_similarity(vector_a, vector_b):
 
 
 def content_embedding(content_type, obj, text):
-    """
-    Return an existing embedding when content has not changed.
-    Otherwise request and store a new embedding.
-    """
+    """Return an existing embedding or create a new one."""
 
     content_hash = hashlib.sha256(
         text.encode("utf-8")
@@ -685,12 +1169,7 @@ def content_embedding(content_type, obj, text):
 
 
 def profile_embedding_text(profile):
-    """
-    Only explicit recommendation preferences are used.
-
-    Cycle records, cycle settings, account identifiers,
-    names and email addresses are never included.
-    """
+    """Only explicit recommendation preferences are used."""
 
     sections = [
         ("Interests", profile.interests),
@@ -729,10 +1208,7 @@ SENSITIVE_TOPICS = {"menstrual", "hygiene"}
 
 
 def post_ai_processing_allowed(post):
-    """
-    Only non-anonymous, non-sensitive posts whose authors have
-    explicitly consented can be processed or recommended.
-    """
+    """Only eligible posts with author consent can be processed."""
 
     if getattr(post, "is_anonymous", False):
         return False
@@ -752,10 +1228,7 @@ def post_ai_processing_allowed(post):
 
 
 def get_opportunity_location_score(profile, opportunity):
-    """
-    Apply small ranking adjustments for location and remote
-    preferences without excluding otherwise relevant content.
-    """
+    """Apply small ranking adjustments for location and remote preferences."""
 
     score_adjustment = 0
     reasons = []
@@ -907,12 +1380,6 @@ class RecommendationFeedbackView(APIView):
 class OpportunityRecommendationsView(APIView):
     """
     Recommends opportunities, upcoming events and eligible posts.
-
-    Semantic similarity is used when OpenAI is configured.
-    Keyword matching remains available as a fallback.
-
-    Community posts are only considered when their authors
-    explicitly consent to external AI processing.
     """
 
     permission_classes = [permissions.IsAuthenticated]
@@ -943,9 +1410,6 @@ class OpportunityRecommendationsView(APIView):
                 "semantic_matching": False,
             })
 
-        # Profile preferences are sent to OpenAI only when the member
-        # has explicitly opted into semantic AI matching. Keyword matching
-        # remains available without this consent or an API key.
         profile_text = profile_embedding_text(profile)
 
         query_vector = (
@@ -1013,9 +1477,6 @@ class OpportunityRecommendationsView(APIView):
                         max(0, min(100, similarity * 100))
                     )
 
-                    # Combine semantic and keyword relevance.
-                    # This prevents a weak semantic result from
-                    # completely overriding a strong keyword match.
                     match_score = round(
                         semantic_score * 0.8
                         + keyword_score * 0.2
@@ -1028,7 +1489,9 @@ class OpportunityRecommendationsView(APIView):
                         reasons.append("Related to your profile")
 
                     elif keyword_score > 0:
-                        reasons.append("Matches your stated preferences")
+                        reasons.append(
+                            "Matches your stated preferences"
+                        )
 
             if kind == "opportunity":
                 adjustment, location_reasons = (
@@ -1068,9 +1531,7 @@ class OpportunityRecommendationsView(APIView):
                 "item": obj,
             })
 
-        # -------------------------------------------------
         # OPPORTUNITIES
-        # -------------------------------------------------
 
         opportunities = Opportunity.objects.filter(
             deadline__gte=timezone.localdate()
@@ -1093,9 +1554,7 @@ class OpportunityRecommendationsView(APIView):
                 category=opportunity.type,
             )
 
-        # -------------------------------------------------
         # UPCOMING EVENTS
-        # -------------------------------------------------
 
         events = Event.objects.filter(
             starts__gte=timezone.now()
@@ -1111,9 +1570,7 @@ class OpportunityRecommendationsView(APIView):
                 category=getattr(event, "category", ""),
             )
 
-        # -------------------------------------------------
         # COMMUNITY POSTS
-        # -------------------------------------------------
 
         posts = Post.objects.exclude(
             author=request.user
@@ -1130,7 +1587,6 @@ class OpportunityRecommendationsView(APIView):
         )
 
         for post in posts:
-            # Never externally process a member's post without consent.
             if not post_ai_processing_allowed(post):
                 continue
 
@@ -1143,9 +1599,7 @@ class OpportunityRecommendationsView(APIView):
                 category=post.topic,
             )
 
-        # -------------------------------------------------
-        # SORT ALL CANDIDATES
-        # -------------------------------------------------
+        # SORT CANDIDATES
 
         candidates.sort(
             key=lambda item: (
@@ -1163,9 +1617,7 @@ class OpportunityRecommendationsView(APIView):
         discovery = []
         recommended_posts = []
 
-        # -------------------------------------------------
         # SERIALIZE RESULTS
-        # -------------------------------------------------
 
         for candidate in candidates:
             kind = candidate["kind"]
@@ -1205,10 +1657,6 @@ class OpportunityRecommendationsView(APIView):
 
             else:
                 discovery.append(result)
-
-        # -------------------------------------------------
-        # RESPONSE
-        # -------------------------------------------------
 
         best_match = (
             recommendations[0]
